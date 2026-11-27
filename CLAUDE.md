@@ -34,5 +34,5 @@ Start at `docs/README.md`. Requirement IDs (FR-x, NFR-x, AC-x) come from `docs/p
 
 ## Conventions
 - C11, `-Wall -Wextra -Werror` on app components, `PRIu32`/`PRId64` for format specifiers.
-- One `static const char *TAG` per `.c` file.
+- One `static const char *TAG` per `.c` file that logs (never in a header); files that do not log (pure logic, host tests) define none.
 - Work milestone by milestone (`docs/design/technical-spec.md` §10). Finish each with a buildable, flashable state.

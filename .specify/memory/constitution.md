@@ -1,19 +1,21 @@
 <!--
 Sync Impact Report
-- Version change: (unratified template) → 1.0.0
-- Principles (template placeholders → defined):
-  - [PRINCIPLE_1_NAME] → I. Spec-Traceable Delivery
-  - [PRINCIPLE_2_NAME] → II. Pure, Tested Core Logic (NON-NEGOTIABLE)
-  - [PRINCIPLE_3_NAME] → III. UI Thread Safety
-  - [PRINCIPLE_4_NAME] → IV. Unmodified Dependencies and Known-Good Board Code
-  - [PRINCIPLE_5_NAME] → V. Resource Discipline
-  - added: VI. Code Quality Gates
-  - added: VII. Simplicity
-- Added sections: Technology Constraints ([SECTION_2_NAME]), Development Workflow ([SECTION_3_NAME])
+- Version change: 1.0.0 → 1.0.1 (PATCH: clarification, no rule added or removed)
+- Modified principles:
+  - VI. Code Quality Gates: the log-tag rule now reads "Each `.c` file that logs MUST define its
+    own `static const char *TAG`". Reason: pure logic files (principle II) and host test files do
+    not log; an unused TAG fails the build under -Werror, so the literal 1.0.0 wording contradicted
+    VI's own zero-warning gate. Intent unchanged (one tag per logging file, legacy bug B12).
+- Added sections: none
 - Removed sections: none
-- Templates: plan-template.md "Constitution Check" reads this file at runtime — no edit needed;
-  spec-template.md and tasks-template.md contain no constitution-specific references — no edit needed.
+- Templates: plan-template.md, spec-template.md, tasks-template.md — no constitution-specific
+  wording affected, no edit needed.
+- Follow-up outside this file: CLAUDE.md "Conventions" repeats the rule ("One `static const char
+  *TAG` per `.c` file") — align it to the 1.0.1 wording.
 - Deferred TODOs: none
+
+Previous report (1.0.0, 2026-11-27): initial ratification from the template; principles I–VII,
+sections Technology Constraints and Development Workflow added.
 -->
 
 # Tea Timer Constitution
@@ -87,7 +89,8 @@ code is proven on this exact hardware.
 
 - App components MUST compile as C11 with `-Wall -Wextra -Werror`; `-Wno-format` MUST NOT be used;
   format specifiers MUST use `PRIu32` / `PRId64`.
-- Each `.c` file MUST define its own `static const char *TAG`; widget handles MUST be file-static.
+- Each `.c` file that logs MUST define its own `static const char *TAG` (never in a header);
+  files that do not log (pure logic, host tests) define none. Widget handles MUST be file-static.
 - All user-visible Turkish strings MUST live in `components/ui/ui_strings.c`.
 - Fonts MUST be generated with Turkish glyphs, and the exact generator commands MUST be recorded
   in the repository.
@@ -137,4 +140,4 @@ code is proven on this exact hardware.
   in the plan's Complexity Tracking table. `/speckit-analyze` treats constitution conflicts as
   critical.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
