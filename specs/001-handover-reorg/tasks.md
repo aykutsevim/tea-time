@@ -160,7 +160,7 @@ description: "Task list for the handover pack reorganisation (Slice 00)"
 - [X] T047 Remove the now-empty `handover/` folder (`Remove-Item handover -Recurse` only after confirming `Get-ChildItem handover -Recurse -File` returns nothing)
 - [X] T048 Run `powershell -ExecutionPolicy Bypass -File specs/001-handover-reorg/validate.ps1`; all seven checks PASS, exit code 0
 - [X] T049 Perform the six manual checks in [quickstart.md](quickstart.md) §2 and record results at the end of `specs/001-handover-reorg/quickstart.md` under "## Results (date)"
-- [ ] T050 Commit "Dissolve handover pack into docs/ and assets/" on `001-handover-reorg`; ask the user before merging into `main`
+- [X] T050 Commit "Dissolve handover pack into docs/ and assets/" on `001-handover-reorg`; ask the user before merging into `main`
 
 ---
 

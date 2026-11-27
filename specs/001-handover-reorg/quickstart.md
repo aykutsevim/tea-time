@@ -33,3 +33,19 @@ Expected: every check prints `PASS`, exit code 0.
 
 ## 3. Expected result
 All automated checks pass, the six manual checks hold, and the final commit on `001-handover-reorg` contains no `handover/` path.
+
+## Results (2026-11-27)
+
+`validate.ps1`: all 7 checks PASS, exit code 0 (commit `c779ee8`).
+
+| # | Manual check | Result |
+|---|---|---|
+| 1 | History: `git log --follow docs/hardware/datasheets/ST7262.pdf` shows `c7c807c` (baseline) and `038b192` (rename) | PASS |
+| 2 | Entry page: functional spec, hardware pin map (`hardware.md` §2) and slice 01 prompt are each 1 link from `docs/README.md` | PASS |
+| 3 | UI completeness: `ui-spec.md` has layout §1, states §2, palette/per-state/type §3, fonts §4, overlay §5, toast §5a, touch §6, extras §7 | PASS |
+| 4 | Legacy labels in `docs/legacy/README.md` (reference only / port source for slice 01) | PASS |
+| 5 | Slice prompts: every `docs/…`, `assets/…`, `specs/…` path exists, except `specs/NNN-…` placeholders for future slices | PASS |
+| 6 | `git diff main --stat -- .specify .claude` is empty | PASS |
+
+Requirement wording: word-level diff since the rename commit shows only reference targets, numbered headings and paths changed (T025).
+Corrections to dangling references are listed in [contracts/file-mapping.md](contracts/file-mapping.md).
