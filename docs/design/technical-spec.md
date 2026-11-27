@@ -1,4 +1,4 @@
-# 03 — Technical Specification
+# Technical Specification
 
 ## 1. Toolchain
 
@@ -15,7 +15,7 @@
 
 **Recommendation: LVGL 8.4.0.** The board bring-up in `reference/board_bringup/lvgl_port.c` uses v8 internals (`lv_disp_drv_t`, `_lv_refr_get_disp_refreshing()`, `inv_areas`) for tear-free direct mode. It is proven on this exact hardware. Porting to v9 means rewriting the port, for example with `espressif/esp_lvgl_port` v2, which supports RGB double-buffer and avoid-tearing. That is doable, but it is extra risk unrelated to the product goal.
 
-If v9 is chosen later, regenerate the image arrays with the v9 converter. The v8 C arrays in `assets/lvgl8_c_arrays/` are not compatible with v9.
+If v9 is chosen later, regenerate the image arrays with the v9 converter. The v8 C arrays in `docs/legacy/lvgl8_c_arrays/` are not compatible with v9.
 
 ## 3. Repository layout (new repo)
 
@@ -44,9 +44,10 @@ tea-timer/
 │       ├── ui_main.c/.h          # the main screen
 │       ├── ui_settings_overlay.c # on-device interval editor
 │       ├── ui_strings.c/.h       # all Turkish texts
-│       ├── fonts/                # generated Turkish-glyph fonts (04 §4)
-│       └── images/               # generated from docs/handover/assets/images
-└── docs/handover/                # this pack
+│       ├── fonts/                # generated Turkish-glyph fonts (ui-spec §4)
+│       └── images/               # generated from assets/images/
+├── assets/images/                # source PNGs (source of truth)
+└── docs/                         # product, design, hardware, legacy docs; roadmap; slices
 ```
 
 ## 4. Modules and interfaces
@@ -57,7 +58,7 @@ typedef enum { BREW_IDLE, BREW_BREWING, BREW_FRESH, BREW_PERFECT, BREW_OVER, BRE
 
 typedef struct { uint32_t t_fresh_s, t_perfect_s, t_over_s, t_spoiled_s; } brew_thresholds_t;
 
-bool         brew_thresholds_valid(const brew_thresholds_t *t);   // strictly increasing, within limits (02 §3)
+bool         brew_thresholds_valid(const brew_thresholds_t *t);   // strictly increasing, within limits (functional-spec §3)
 brew_state_t brew_state_for(bool running, uint32_t elapsed_s, const brew_thresholds_t *t);
 // seconds until next threshold; returns false in SPOILED/IDLE
 bool         brew_time_to_next(uint32_t elapsed_s, const brew_thresholds_t *t, uint32_t *remaining_s, brew_state_t *next);
@@ -159,7 +160,7 @@ A single file, `components/web/www/index.html`, embedded with `EMBED_FILES` (or 
 `sdkconfig.defaults` = `reference/board_bringup/sdkconfig.defaults` **minus** all demo flags (`LV_USE_DEMO_*`, `LV_USE_TEA_TIMER`, `LV_USE_PERF_MONITOR` (set to n for release)), **plus**:
 ```
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y      # module is N16R8 (legacy wrongly set 8MB)
-CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y     # helps against RGB drift with Wi-Fi (05 §8)
+CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y     # helps against RGB drift with Wi-Fi (hardware §8)
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
@@ -183,7 +184,7 @@ storage,  data, nvs,     0xC20000, 0x10000
 ```
 The remaining space (about 3.9 MB) is free for later use, for example a SPIFFS or LittleFS image partition.
 
-The board code must manage the CH422G through a shadow-byte API (`board_exio_set(bit, level)`), not magic bytes. The default after init is `0x1E` (USB mode, see 05 §3).
+The board code must manage the CH422G through a shadow-byte API (`board_exio_set(bit, level)`), not magic bytes. The default after init is `0x1E` (USB mode, see hardware §3).
 
 Compile app components with `-Wall -Wextra -Werror`. Do not use `-Wno-format` (fixes B5).
 

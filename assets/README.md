@@ -1,5 +1,7 @@
 # Assets
 
+Source of truth for all images. Used by slice 03 (image generation into `components/ui/images/`). Legacy LVGL 8 conversions are kept for reference only in `docs/legacy/lvgl8_c_arrays/`.
+
 ## Inventory
 
 | File | Size | PNG type | Used for |
@@ -20,7 +22,7 @@
 Treat the PNGs as the source of truth and regenerate the C arrays as part of the repo:
 
 - LVGL v8: use the offline converter `lvgl/lv_img_conv` (`npx` / node) or the online converter at lvgl.io/tools/imageconverter (v8 tab).
-  - Tea images: the backgrounds are solid white, and the card they sit in is white (04 §3 `card`). **`CF_TRUE_COLOR` (RGB565, no alpha) is enough** and saves 1/3 of the space (80 KB vs 120 KB each). Use `CF_TRUE_COLOR_ALPHA` only if the card colour changes.
+  - Tea images: the backgrounds are solid white, and the card they sit in is white (ui-spec §3 `card`). **`CF_TRUE_COLOR` (RGB565, no alpha) is enough** and saves 1/3 of the space (80 KB vs 120 KB each). Use `CF_TRUE_COLOR_ALPHA` only if the card colour changes.
   - Logo: `CF_TRUE_COLOR_ALPHA` (it has real transparency).
   - Colour depth 16, no swap (`LV_COLOR_16_SWAP=0`).
 - Name the symbols `img_tea_idle`, `img_tea_brewing`, `img_tea_ready`, `img_tea_spoiled`, `img_logo`, and keep the mapping to file names in `components/ui/images/README.md`.
@@ -38,4 +40,4 @@ Treat the PNGs as the source of truth and regenerate the C arrays as part of the
 | SPOILED | cay_zift |
 
 ## Licensing
-The tea images and the RDC Partner logo came with the legacy project. Their source and licence are not recorded. Confirm the rights before any public release (see 07 Q6).
+The tea images and the RDC Partner logo came with the legacy project. Their source and licence are not recorded. Confirm the rights before any public release (see decisions Q6).

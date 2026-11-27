@@ -46,6 +46,14 @@ All 41 files of the original `handover/` pack. "moved" = `git mv`, content chang
 | 40 | `reference/legacy_app/lv_tea_timer.c` | code | moved | `docs/legacy/app/lv_tea_timer.c` |
 | 41 | `reference/legacy_app/lv_tea_timer.h` | code | moved | `docs/legacy/app/lv_tea_timer.h` |
 
-**Totals**: 37 moved (6 documents, 6 images, 6 datasheets, 19 code), 4 merged (handover README, open questions, CLAUDE template, reference README), 0 removed. Of the moved files, 31 must stay byte-identical (images, PDFs, code).
+**Totals**: 37 moved (8 documents, 6 images, 6 datasheets, 17 code), 4 merged (handover README, open questions, CLAUDE template, reference README), 0 removed. Of the moved files, 29 must stay byte-identical (images, PDFs, code).
 
 Non-handover files also retired by merging: `docs/decisions.md` → `docs/product/decisions.md` §2; `docs/ui-design-reference.md` → `docs/design/ui-spec.md` §1/§3/§7.
+
+## Corrections made during the move
+
+| Where | Original reference | Corrected to | Why |
+|---|---|---|---|
+| `acceptance-criteria` AC-19 | `(05 §5)` | `(hardware §8)` | §5 is software versions; the drift caveats are §8 |
+| `legacy-analysis` B2 | `(02 §4.4)` | `(functional-spec §4, FR-14)` | functional spec has no §4.4; persistence is FR-14 in §4 |
+| `ui-spec`, `technical-spec`, `assets/README.md` | `04 §3` palette | `ui-spec §3` | the section did not exist; filled from the design reference |

@@ -1,16 +1,16 @@
-# 06 — Acceptance Criteria
+# Acceptance Criteria
 
 To test faster, set the intervals to **1 / 2 / 3 / 4 min** unless a test says otherwise.
 
 ## Brew timer
 - [ ] **AC-1** On boot the screen shows IDLE: teapot image, "Henüz demlenmedi", Başlat enabled, Sıfırla disabled, elapsed `00:00`. (FR-9, FR-10)
 - [ ] **AC-2** Başlat starts counting at 1 Hz. Başlat becomes disabled and Sıfırla enabled. (FR-9, FR-11)
-- [ ] **AC-3** At each threshold (±1 s) the status text, description, status colour and image change exactly as in the 02 §2 table. (FR-1, FR-3)
+- [ ] **AC-3** At each threshold (±1 s) the status text, description, status colour and image change exactly as in the functional-spec §2 table. (FR-1, FR-3)
 - [ ] **AC-4** The progress bar and the "… N dk" label are correct in every state, and SPOILED shows "—". (FR-13)
 - [ ] **AC-5** Elapsed changes format from `59:59` to `1:00:00`. (FR-11)
 - [ ] **AC-6** Sıfırla returns to IDLE immediately, including the image and texts. (FR-10)
 - [ ] **AC-7** The timer keeps counting past SPOILED. (FR-12)
-- [ ] **AC-8** All Turkish characters (ş ğ ı İ ç ö ü â) render correctly, with no boxes. (04 §4)
+- [ ] **AC-8** All Turkish characters (ş ğ ı İ ç ö ü â) render correctly, with no boxes. (ui-spec §4)
 
 ## Configuration
 - [ ] **AC-9** Gear → overlay. Changing the values and pressing Kaydet updates the footer legend and survives a reboot. (FR-4, FR-6, FR-8)
@@ -25,7 +25,7 @@ To test faster, set the intervals to **1 / 2 / 3 / 4 min** unless a test says ot
 - [ ] **AC-16** Router off at boot: after 120 s the fallback AP appears while STA keeps retrying. When the router comes back, the device connects. (FR-22)
 - [ ] **AC-17** A 3 s long press on the Wi-Fi icon, then confirm: the credentials are forgotten and the AP starts. (FR-23)
 - [ ] **AC-18** While the network connects or fails, the brew timer and the UI never stall (no visible freeze longer than 100 ms). (FR-25, NFR-1)
-- [ ] **AC-19** No visible display drift or flicker with Wi-Fi active for 30 min. (05 §5)
+- [ ] **AC-19** No visible display drift or flicker with Wi-Fi active for 30 min. (hardware §8)
 
 ## Time
 - [ ] **AC-20** Before sync, the clock shows `--:--` and the not-synced hint. Within 30 s of getting an IP, it shows the correct local date and time in Turkish. (FR-15, FR-16, FR-18)
@@ -35,7 +35,7 @@ To test faster, set the intervals to **1 / 2 / 3 / 4 min** unless a test says ot
 
 ## Web
 - [ ] **AC-24** `http://<ip>/` loads on the LAN and over the AP without internet, with no external resources. (FR-26)
-- [ ] **AC-25** All endpoints in 03 §4.5 behave as specified, and malformed JSON returns 400 without a crash. (FR-27)
+- [ ] **AC-25** All endpoints in technical-spec §4.5 behave as specified, and malformed JSON returns 400 without a crash. (FR-27)
 
 ## Quality
 - [ ] **AC-26** `brew_model` host tests pass. (NFR-5)

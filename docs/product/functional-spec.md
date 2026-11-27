@@ -1,4 +1,4 @@
-# 02 — Functional Specification
+# Functional Specification
 
 Requirement IDs (`FR-x`) are referenced by the acceptance criteria in 06.
 
@@ -12,7 +12,7 @@ Requirement IDs (`FR-x`) are referenced by the acceptance criteria in 06.
 - A small web settings page, served by the device, for intervals, Wi-Fi and time zone.
 
 **Out of scope**
-- Analytics and shop pages, statistics, cloud backend, OTA (optional later, but the partition table should allow it: see 03 §8), multiple simultaneous brews, voice or music playback (only simple beeps, §7a).
+- Analytics and shop pages, statistics, cloud backend, OTA (optional later, but the partition table should allow it: see technical-spec §8), multiple simultaneous brews, voice or music playback (only simple beeps, §7a).
 
 ## 2. Brew states
 
@@ -27,7 +27,7 @@ Requirement IDs (`FR-x`) are referenced by the acceptance criteria in 06.
 
 - **FR-1** The state is a pure function of `elapsed` and the four thresholds. Thresholds are measured from Start (cumulative, as in the legacy app).
 - **FR-2** The texts above are the defaults. Keep them in one string table (`ui_strings.c`) so they are easy to change later. Editing texts at runtime is not required.
-- **FR-3** Status colours: S0/S1 neutral, S2/S3 green, S4 amber, S5 red (exact tokens in 04 §3).
+- **FR-3** Status colours: S0/S1 neutral, S2/S3 green, S4 amber, S5 red (exact tokens in ui-spec §3).
 
 ## 3. Configurable intervals
 
@@ -75,13 +75,13 @@ Requirement IDs (`FR-x`) are referenced by the acceptance criteria in 06.
 
 ## 7. Web settings page (served by the device)
 
-- **FR-26** Pages and endpoints are in 03 §7. The page is a single static HTML/JS file embedded in the firmware, under 20 KB, with no external CDN (it must work in AP mode without internet).
+- **FR-26** Pages and endpoints are in technical-spec §7. The page is a single static HTML/JS file embedded in the firmware, under 20 KB, with no external CDN (it must work in AP mode without internet).
 - **FR-27** Sections: Brew intervals (FR-4…7), Time zone (FR-17), Wi-Fi (current status, change network, forget), Device info (firmware version, IP, uptime, clock sync status).
 - **FR-28** No authentication in v1 (LAN-only device). See Q5.
 
 ## 7a. Sound alerts (external buzzer)
 
-The board has no buzzer or speaker. A small **external piezo buzzer** plugs into the HY2.0 3-pin "Sensor AD" header (GPIO6). Wiring is in 05 §2a.
+The board has no buzzer or speaker. A small **external piezo buzzer** plugs into the HY2.0 3-pin "Sensor AD" header (GPIO6). Wiring is in hardware §2a.
 
 - **FR-29** Play a beep pattern when the brew **enters** these states:
 

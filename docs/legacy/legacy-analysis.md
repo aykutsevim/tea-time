@@ -1,4 +1,4 @@
-# 01 — Legacy Code Analysis
+# Legacy Code Analysis
 
 ## 1. Where the app lives
 
@@ -42,11 +42,11 @@ The screen is an LVGL tabview with three tabs: **Timer**, **Analytics**, **Shop*
 | `TEA_READY_OVER_STEEP` | 7200 s (120 min) | Hala guzel, icilir! | Taze degil ama hic yoktan iyidir, ic bir tane daha. | orange `0xFFA500` | `cay_standart` |
 | `TEA_UNDRINKABLE` | 10800 s (180 min) | Artik Icme! | Zift gibi olmustur, icip de mideni bozma. Yenisini mi demlesek? | red `0xFF0000` | `cay_zift` (dark tea glass) |
 
-The thresholds are cumulative: each one is elapsed time since Start. The new app keeps these values as **defaults** and makes them configurable (see 02 §3).
+The thresholds are cumulative: each one is elapsed time since Start. The new app keeps these values as **defaults** and makes them configurable (see functional-spec §3).
 
 ## 3. Keep
 
-- The state model, texts, colours and image mapping above. Restore the Turkish diacritics in the new app (see 02 §2).
+- The state model, texts, colours and image mapping above. Restore the Turkish diacritics in the new app (see functional-spec §2).
 - The single-card layout idea: image on the left, texts on the right, buttons at the bottom right.
 - The board bring-up code (`waveshare_rgb_lcd_port.*`, `lvgl_port.*`, `Kconfig.projbuild`, `sdkconfig.defaults`).
 - The source PNGs in `assets/images/`.
@@ -63,16 +63,16 @@ The thresholds are cumulative: each one is elapsed time since Start. The new app
 | # | Issue | Impact | Fix in new app |
 |---|---|---|---|
 | B1 | Elapsed time comes from `lv_tick_get()` (uint32 ms) and `start_time` is `uint64_t` while `current_time` is `uint32_t` | Wraps after about 49.7 days; mixed-width subtraction is fragile | Use `esp_timer_get_time()` (int64 µs). When the wall clock is valid, also store the start epoch |
-| B2 | The brew is lost on reboot or power cut | User loses a running brew | Persist the start epoch in NVS when the clock is synced (02 §4.4) |
+| B2 | The brew is lost on reboot or power cut | User loses a running brew | Persist the start epoch in NVS when the clock is synced (functional-spec §4, FR-14) |
 | B3 | `cay_acik.c` (4-bit indexed) and `cay_acik__.c` (ARGB) **both define the symbol `cay_acik`**, and the CMake glob compiles both | Duplicate-symbol link error, or one silently wins | Generate exactly one array per image from the PNGs |
 | B4 | Labels and images are re-set every 100 ms even when the state has not changed | Needless redraws and invalidation | Update only when the state or the displayed second changes |
 | B5 | `"%lud %lus"` with `uint32_t` arguments, `-Wno-format` in CMake to silence the warnings | Format warnings hidden | Use `PRIu32` and remove `-Wno-format` |
 | B6 | Widget handles (`baslat_btn`, `label_status`, `dsc`, `avatar`, …) are non-`static` globals | Namespace pollution | Keep them file-static inside the UI module |
-| B7 | All texts are ASCII-only (no ş, ğ, ı, ç, ö, ü, İ) because the stock Montserrat font has no Turkish glyphs | Poor localisation | Generate a custom font with Turkish glyphs (04 §4) |
+| B7 | All texts are ASCII-only (no ş, ğ, ı, ç, ö, ü, İ) because the stock Montserrat font has no Turkish glyphs | Poor localisation | Generate a custom font with Turkish glyphs (ui-spec §4) |
 | B8 | `TEA_NOT_BREWED_THRESHOLD` and `TEA_NOT_READY_THRESHOLD` are both 0 and unused | Dead config | Model idle as "not running", not as a threshold |
-| B9 | Timer logic is mixed into UI callbacks | Hard to test | Separate a pure `brew_model` (logic) from the UI (03 §4) |
-| B10 | The status colour for idle and brewing is pure black `0x000000` on a light theme; pure green `0x00FF00` is hard to read on white | Readability | Use the palette in 04 §3 |
+| B9 | Timer logic is mixed into UI callbacks | Hard to test | Separate a pure `brew_model` (logic) from the UI (technical-spec §4) |
+| B10 | The status colour for idle and brewing is pure black `0x000000` on a light theme; pure green `0x00FF00` is hard to read on white | Readability | Use the palette in ui-spec §3 |
 | B11 | `dependencies.lock` holds absolute local paths (`E:\work-iot\...`) | Not portable | Use registry dependencies in the new repo and commit a fresh lock file |
 | B12 | `static const char *TAG` sits in a header (`waveshare_rgb_lcd_port.h`) | One copy per translation unit | Define a TAG per `.c` file |
-| B13 | `sdkconfig.defaults` sets an 8 MB flash, but the module is N16R8 (16 MB) | Half the flash is unused | Set `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y` (05 §1) |
-| B14 | CH422G is driven with magic bytes. After init EXIO5 = 1 (CAN mode), so the native USB port is disabled | Confusing, and USB does not enumerate | Use a shadow-byte EXIO API with default `0x1E` (05 §3) |
+| B13 | `sdkconfig.defaults` sets an 8 MB flash, but the module is N16R8 (16 MB) | Half the flash is unused | Set `CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y` (hardware §1) |
+| B14 | CH422G is driven with magic bytes. After init EXIO5 = 1 (CAN mode), so the native USB port is disabled | Confusing, and USB does not enumerate | Use a shadow-byte EXIO API with default `0x1E` (hardware §3) |

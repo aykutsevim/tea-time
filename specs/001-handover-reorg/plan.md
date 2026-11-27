@@ -26,7 +26,7 @@ Dissolve the one-off `handover/` pack (41 files) into the permanent repository l
 
 **Constraints**: Binary files byte-identical; requirement wording unchanged; IDs and section numbers stable; `.specify/`, `.claude/` untouched; nothing from `docs/legacy/` in a future build path (ESP-IDF only builds `main/` and `components/`)
 
-**Scale/Scope**: 41 handover files → 37 moved (31 byte-identical) + 4 merged; ~15 existing docs files (+ `CLAUDE.md`) with ~70 `handover` path references; ~155 number-style references across documents
+**Scale/Scope**: 41 handover files → 37 moved (29 byte-identical) + 4 merged; ~15 existing docs files (+ `CLAUDE.md`) with ~70 `handover` path references; ~155 number-style references across documents
 
 ## Constitution Check
 

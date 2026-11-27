@@ -12,9 +12,9 @@ Feature: v1.0.0 release hardening for the Tea Timer.
 Why: each earlier feature was checked on its own. Before handing the device to the office, the whole product must pass every acceptance criterion together, build cleanly on another machine, and be documented.
 
 Outcomes:
-- P1 — All acceptance criteria AC-1 … AC-36 in handover/06-acceptance-criteria.md pass on the real device in one run of the final firmware, with results recorded (pass/fail, date, notes, photos where visual).
+- P1 — All acceptance criteria AC-1 … AC-36 in docs/product/acceptance-criteria.md pass on the real device in one run of the final firmware, with results recorded (pass/fail, date, notes, photos where visual).
 - P1 — App components build with zero warnings at -Wall -Wextra (AC-27); host tests pass (AC-26); boot to first frame under 2 s (AC-28); no storage writes while idle or brewing over a 1-hour observation (AC-29); the graphics library is unmodified and no demo code is compiled (AC-30).
-- P1 — None of the legacy bugs B1–B14 (handover/01-legacy-analysis.md §5) is present, each with a one-line evidence note.
+- P1 — None of the legacy bugs B1–B14 (docs/legacy/legacy-analysis.md §5) is present, each with a one-line evidence note.
 - P1 — The screen stays responsive under combined load: brewing + Wi-Fi reconnecting + web page polling + buzzer alert (NFR-1).
 - P2 — A repository README explains hardware (including buzzer wiring), toolchain setup, build, flash, host tests, first-time Wi-Fi setup, the web page, and how to regenerate fonts and images.
 - P3 — If time allows: 300 ms image fade on state change (decision D12), and a performance-monitor build option for debugging.

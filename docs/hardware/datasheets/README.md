@@ -12,4 +12,4 @@ Downloaded 2026-11-27 from the Waveshare Resources page:
 | `CH422DS1_EN.pdf` | IO expander | §6: command 0x48 sets system parameters; 0x70 writes IO7–IO0 |
 | `PCF85063A.pdf` | RTC | Listed by Waveshare, but **not fitted** on this board |
 
-Interpretation of these documents: [../05-hardware.md](../05-hardware.md).
+Interpretation of these documents: [../hardware.md](../hardware.md).

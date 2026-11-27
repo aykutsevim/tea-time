@@ -17,7 +17,7 @@ Expected: every check prints `PASS`, exit code 0.
 | `NoHandoverDir` — `handover/` absent | FR-001 | SC-001 |
 | `NoHandoverText` — no `handover` outside `specs/001-handover-reorg/`, `.git/` | FR-009, FR-012, FR-013 | SC-001 |
 | `Layout` — every path in [contracts/target-layout.md](contracts/target-layout.md) exists; "must not exist" paths absent | FR-005, FR-006, FR-007 | — |
-| `Checksums` — 31 byte-identical files match `manifest-before.sha256` at their new paths ([file-mapping.md](contracts/file-mapping.md)) | FR-003 | SC-002 |
+| `Checksums` — 29 byte-identical files match `manifest-before.sha256` at their new paths ([file-mapping.md](contracts/file-mapping.md)) | FR-003 | SC-002 |
 | `Links` — relative Markdown links and backticked `docs/` / `assets/` / `specs/` paths resolve (future roots `components/`, `main/`, `tools/` skipped) | FR-009, FR-013 | SC-003 |
 | `ShortRefs` — each `<short-name> §<n>` names an existing heading in that doc; no remaining `0[1-7] §` forms | FR-009, FR-010 | SC-003 |
 | `Ids` — definition counts FR 34, NFR 5, AC 36, B 14, Q 15, D 13, M 8, each defined once ([data-model.md](data-model.md)) | FR-008 | SC-004 |

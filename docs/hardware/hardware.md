@@ -1,4 +1,4 @@
-# 05 — Target Device & Board Bring-up
+# Target Device & Board Bring-up
 
 **Target:** Waveshare **ESP32-S3-Touch-LCD-4.3** (SKU 25948, touch version).
 
@@ -27,12 +27,12 @@ Items marked *(schematic)* or *(legacy)* are not stated on the web page and were
 | Power | USB-C 5 V, about 450 mA. Factory firmware draws about 1.28 W |
 | Battery | Optional single-cell 3.7 V Li-ion on a PH2.0 2P connector. CS8501 charger/boost, 580 mA charge current (set by R45) |
 | Buttons / LEDs | BOOT, RESET / PWR, CHG, DONE (no user LED) |
-| RTC | **None on this board**. The Resources page lists a PCF85063A datasheet, but no RTC chip is in the schematic. The clock must come from SNTP (02 §5) |
+| RTC | **None on this board**. The Resources page lists a PCF85063A datasheet, but no RTC chip is in the schematic. The clock must come from SNTP (functional-spec §5) |
 | Buzzer / audio | **None.** No buzzer, speaker, amplifier, I2S codec or microphone on the board. For sound alerts, connect an **external piezo buzzer** to the Sensor AD header (§2a) |
 | Size | 106.1 × 67.8 mm (touch version) |
 | Operating temperature | 0 to 65 °C |
 
-> The legacy `sdkconfig.defaults` sets **8 MB flash**. The module actually has **16 MB**. The new repo uses 16 MB (03 §8).
+> The legacy `sdkconfig.defaults` sets **8 MB flash**. The module actually has **16 MB**. The new repo uses 16 MB (technical-spec §8).
 
 ## 2. GPIO map
 
@@ -147,8 +147,8 @@ The bytes the legacy code writes to `0x38`, decoded:
 - If the screen stays blank after flashing, press RESET or power-cycle (Waveshare FAQ).
 
 ## 5. Software versions (Waveshare)
-- Waveshare examples target **ESP-IDF v5.5.2**. The legacy app was built with **v5.4.0**. Either works for this project; see 07 Q12.
-- Their examples: `08_lvgl_v8_demo` uses **LVGL v8.4.0** (the same port as `reference/board_bringup`), and `09_lvgl_v9_demo` uses LVGL 9.x. This is a ready reference if you move to v9 (03 §2).
+- Waveshare examples target **ESP-IDF v5.5.2**. The legacy app was built with **v5.4.0**. Either works for this project; see decisions Q12.
+- Their examples: `08_lvgl_v8_demo` uses **LVGL v8.4.0** (the same port as `reference/board_bringup`), and `09_lvgl_v9_demo` uses LVGL 9.x. This is a ready reference if you move to v9 (technical-spec §2).
 - Download: <https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Demo.zip>
 
 ## 6. Recommended sdkconfig (Waveshare, for maximum refresh rate)
@@ -198,7 +198,7 @@ CONFIG_LV_ATTRIBUTE_FAST_MEM=y
 
   Verify this in milestone M5 (AC-19).
 - **NVS and flash writes** briefly disable the cache. With a bounce buffer and an IRAM-safe ISR this is fine. Writes happen only on user actions anyway (NFR-3).
-- **Brightness:** the backlight is on/off only, so a "dim" feature would need a hardware change. Screen-off on idle is possible through EXIO2 (07 Q9).
+- **Brightness:** the backlight is on/off only, so a "dim" feature would need a hardware change. Screen-off on idle is possible through EXIO2 (decisions Q9).
 - **No RTC:** the time is lost on power cut until SNTP resyncs. This is why brew resume depends on SNTP (FR-14). An external I2C RTC (for example a PCF85063A or DS3231 module) could be added on the HY2.0 I2C header later.
 
 ## 9. Documents (in `datasheets/`)

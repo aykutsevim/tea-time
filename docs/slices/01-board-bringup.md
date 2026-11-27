@@ -21,7 +21,7 @@ What the user (a developer flashing the board) must get:
 
 Out of scope: any tea-timer UI, settings, Wi-Fi, sound.
 
-Constraints and context: hardware facts and the known-good bring-up code are in handover/05-hardware.md and handover/reference/board_bringup/ (port, do not rewrite). Legacy issues to fix are B11–B14 in handover/01-legacy-analysis.md §5. Acceptance: AC-28 (boot to first frame < 2 s) and AC-30 (unmodified library from the registry, no demo code) from handover/06-acceptance-criteria.md.
+Constraints and context: hardware facts and the known-good bring-up code are in docs/hardware/hardware.md and docs/legacy/board_bringup/ (port, do not rewrite). Legacy issues to fix are B11–B14 in docs/legacy/legacy-analysis.md §5. Acceptance: AC-28 (boot to first frame < 2 s) and AC-30 (unmodified library from the registry, no demo code) from docs/product/acceptance-criteria.md.
 ```
 
 ## `/speckit-plan` prompt
@@ -29,15 +29,15 @@ Constraints and context: hardware facts and the known-good bring-up code are in 
 ```text
 Tech stack and structure for board-bringup:
 
-- ESP-IDF 5.4.x, target esp32s3. Project layout exactly as handover/03-technical-spec.md §3 (only the parts this slice needs): root CMakeLists.txt (project name tea_timer), sdkconfig.defaults, partitions.csv, main/ (CMakeLists.txt, idf_component.yml, main.c), components/board/.
+- ESP-IDF 5.4.x, target esp32s3. Project layout exactly as docs/design/technical-spec.md §3 (only the parts this slice needs): root CMakeLists.txt (project name tea_timer), sdkconfig.defaults, partitions.csv, main/ (CMakeLists.txt, idf_component.yml, main.c), components/board/.
 - Dependencies in main/idf_component.yml: lvgl/lvgl "~8.4.0", espressif/esp_lcd_touch_gt911 "^1". Commit dependencies.lock. LVGL is never modified; no lv_demos include; no LV_USE_DEMO_* or LV_USE_TEA_TIMER.
-- Port handover/reference/board_bringup into components/board/ with minimal changes first:
+- Port docs/legacy/board_bringup/ into components/board/ with minimal changes first:
   - waveshare_rgb_lcd_port.c/.h → board_lcd.c/.h; lvgl_port.c/.h kept; Kconfig.projbuild → components/board/Kconfig (keep CONFIG_EXAMPLE_LVGL_PORT_* names or rename to CONFIG_BOARD_LVGL_* consistently).
   - Rename example_/wavesahre_ prefixes to board_; move TAG out of headers into each .c (B12); remove lv_demos include.
-  - Then, as a separate commit, replace CH422G magic bytes with a shadow-byte API: board_exio_set(bit, level), board_exio_get(); bit names EXIO_TP_RST=1, EXIO_DISP=2, EXIO_LCD_RST=3, EXIO_SD_CS=4, EXIO_USB_SEL=5 (handover/05-hardware.md §3). Init sequence keeps the GT911 address-select reset (INT GPIO4 low during reset), final state 0x1E (USB mode, SD deselected, backlight on). Public board_backlight_set(bool).
+  - Then, as a separate commit, replace CH422G magic bytes with a shadow-byte API: board_exio_set(bit, level), board_exio_get(); bit names EXIO_TP_RST=1, EXIO_DISP=2, EXIO_LCD_RST=3, EXIO_SD_CS=4, EXIO_USB_SEL=5 (docs/hardware/hardware.md §3). Init sequence keeps the GT911 address-select reset (INT GPIO4 low during reset), final state 0x1E (USB mode, SD deselected, backlight on). Public board_backlight_set(bool).
   - Public API: esp_err_t board_init(void) (I2C, CH422G, panel, touch, LVGL port), bool board_lvgl_lock(int timeout_ms), void board_lvgl_unlock(void).
-- sdkconfig.defaults = handover/reference/board_bringup/sdkconfig.defaults minus all demo flags and LV_USE_PERF_MONITOR (keep it enabled only behind a debug Kconfig if wanted), plus the additions in handover/03-technical-spec.md §8 (FLASHSIZE_16MB, SPIRAM_FETCH_INSTRUCTIONS, COMPILER_OPTIMIZATION_PERF, custom partition table, LV_FONT_MONTSERRAT_14). Keep 80 MHz flash/PSRAM (handover/05-hardware.md §6 decision). LVGL port settings per 05 §7: task on core 1, prio 2, stack 6 KB (8 if needed), tick 2 ms, avoid-tear mode 3, bounce buffer 10 lines.
-- partitions.csv exactly as handover/03-technical-spec.md §8.
+- sdkconfig.defaults = docs/legacy/board_bringup/sdkconfig.defaults minus all demo flags and LV_USE_PERF_MONITOR (keep it enabled only behind a debug Kconfig if wanted), plus the additions in docs/design/technical-spec.md §8 (FLASHSIZE_16MB, SPIRAM_FETCH_INSTRUCTIONS, COMPILER_OPTIMIZATION_PERF, custom partition table, LV_FONT_MONTSERRAT_14). Keep 80 MHz flash/PSRAM (docs/hardware/hardware.md §6 decision). LVGL port settings per hardware §7: task on core 1, prio 2, stack 6 KB (8 if needed), tick 2 ms, avoid-tear mode 3, bounce buffer 10 lines.
+- partitions.csv exactly as docs/design/technical-spec.md §8.
 - main.c: nvs_flash_init with erase-and-retry, esp_event_loop_create_default, esp_netif_init, board_init, then under the LVGL lock create a placeholder screen (title label, version from esp_app_get_description, touch-coordinate label updated from an LV_EVENT_PRESSING handler). Log the time from boot to first frame.
 - App components compile with -Wall -Wextra -Werror (target_compile_options on the component lib); the LVGL lib is not touched and -Wno-format is not used anywhere.
 - Testing: build check, then device check on the real board (quickstart.md lists: boot time from log, no tearing when dragging, touch corners, backlight off/on via a temporary long-press, native USB enumerates on a PC).
