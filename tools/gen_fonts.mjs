@@ -19,23 +19,30 @@ const FA_WOFF = join(ROOT, 'managed_components', 'lvgl__lvgl', 'scripts', 'built
 // Turkish text range (docs/design/ui-spec.md §4)
 const TR = '0x20-0x7E,0xB0,0xC2,0xC7,0xD6,0xDC,0xE2,0xE7,0xF6,0xFC,0x11E,0x11F,0x130,0x131,0x15E,0x15F,0x2014,0x2192';
 const DIGITS = '0x20,0x2D,0x30-0x3A';
+// DM Mono has no U+2192 (arrow); the mono font only shows offsets/times, so it uses TR without it.
+const TR_MONO = TR.replace(',0x2192', '');
 const FA_PLAY = '0xF04B';                                     // LV_SYMBOL_PLAY
 const FA_ICONS = '0xF013,0xF1EB,0xF071,0xF028,0xF026';       // settings, wifi, warning, volume max, mute
 
+// Design B · Gece Ocağı: DM Sans + DM Mono (docs/design/ui-spec.md §3.3, decisions D5)
 const SRC = {
-  interRegular: 'Inter-Regular.ttf',
-  interBold: 'Inter-Bold.ttf',
-  groteskBold: 'SpaceGrotesk-Bold.ttf',
+  sansRegular: 'DMSans-Regular.ttf',
+  sansSemiBold: 'DMSans-SemiBold.ttf',
+  sansBold: 'DMSans-Bold.ttf',
+  monoMedium: 'DMMono-Medium.ttf',
 };
 
 // symbol, size, list of [font, range]
 const FONTS = [
-  ['font_inter_14', 14, [[SRC.interRegular, TR]]],
-  ['font_inter_17', 17, [[SRC.interRegular, TR], ['FA', FA_PLAY]]],
-  ['font_inter_13b', 13, [[SRC.interBold, TR]]],
-  ['font_inter_34b', 34, [[SRC.interBold, TR]]],
-  ['font_grotesk_26', 26, [[SRC.groteskBold, DIGITS]]],
-  ['font_grotesk_56', 56, [[SRC.groteskBold, DIGITS]]],
+  ['font_dmsans_12b', 12, [[SRC.sansBold, TR]]],
+  ['font_dmsans_14', 14, [[SRC.sansRegular, TR]]],
+  ['font_dmsans_14b', 14, [[SRC.sansBold, TR]]],
+  ['font_dmsans_15', 15, [[SRC.sansRegular, TR]]],
+  ['font_dmsans_17sb', 17, [[SRC.sansSemiBold, TR], ['FA', FA_PLAY]]],
+  ['font_dmsans_31b', 31, [[SRC.sansBold, TR]]],
+  ['font_dmmono_14', 14, [[SRC.monoMedium, TR_MONO]]],
+  ['font_dmmono_40', 40, [[SRC.monoMedium, DIGITS]]],
+  ['font_dmmono_46', 46, [[SRC.monoMedium, DIGITS]]],
   ['font_icons_20', 20, [['FA', FA_ICONS]]],
 ];
 
@@ -103,18 +110,21 @@ npm ci --prefix tools
 node tools/gen_fonts.mjs
 \`\`\`
 
-Sources and SHA-256: \`tools/fonts/SOURCES.md\` (Inter v4.1, Space Grotesk 2.0.0, all OFL 1.1). FontAwesome 5 comes from LVGL's
+Sources and SHA-256: \`tools/fonts/SOURCES.md\` (DM Sans and DM Mono at pinned commits, all OFL 1.1). FontAwesome 5 comes from LVGL's
 \`managed_components/lvgl__lvgl/scripts/built_in_font/\` (run \`idf.py build\` once first).
 
 | Symbol | Font | Size | Glyphs | Used for (docs/design/ui-spec.md §3.3) |
 |---|---|---|---|---|
-| \`font_inter_14\` | Inter Regular | 14 | Turkish range | small text, suffix, next line, footer |
-| \`font_inter_17\` | Inter Regular + FontAwesome play | 17 | Turkish range + \`LV_SYMBOL_PLAY\` | date, description, buttons |
-| \`font_inter_13b\` | Inter Bold | 13 | Turkish range | chip, current footer stage |
-| \`font_inter_34b\` | Inter Bold | 34 | Turkish range | title |
-| \`font_grotesk_26\` | Space Grotesk Bold | 26 | space, \`-\`, \`0-9\`, \`:\` | header clock |
-| \`font_grotesk_56\` | Space Grotesk Bold | 56 | space, \`-\`, \`0-9\`, \`:\` | elapsed |
-| \`font_icons_20\` | FontAwesome 5 | 20 | settings, wifi, warning, volume, mute | header icons |
+| \`font_dmsans_12b\` | DM Sans Bold | 12 | Turkish range | chip |
+| \`font_dmsans_14\` | DM Sans Regular | 14 | Turkish range | weekday, suffix, next line, list names |
+| \`font_dmsans_14b\` | DM Sans Bold | 14 | Turkish range | current list name |
+| \`font_dmsans_15\` | DM Sans Regular | 15 | Turkish range | description |
+| \`font_dmsans_17sb\` | DM Sans SemiBold + FontAwesome play | 17 | Turkish range + \`LV_SYMBOL_PLAY\` | date, buttons |
+| \`font_dmsans_31b\` | DM Sans Bold | 31 | Turkish range | title |
+| \`font_dmmono_14\` | DM Mono Medium | 14 | Turkish range without → (not in DM Mono) | list offsets and times |
+| \`font_dmmono_40\` | DM Mono Medium | 40 | space, \`-\`, \`0-9\`, \`:\` | header clock |
+| \`font_dmmono_46\` | DM Mono Medium | 46 | space, \`-\`, \`0-9\`, \`:\` | elapsed |
+| \`font_icons_20\` | FontAwesome 5 | 20 | settings, wifi, warning, volume, mute | header icons, SPOILED warning |
 
 Turkish range: \`${TR}\` (ASCII, °, Â Ç Ö Ü â ç ö ü, Ğ ğ İ ı Ş ş, — →).
 

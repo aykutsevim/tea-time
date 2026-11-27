@@ -14,7 +14,7 @@ Why: the 25/40/120/180-minute stage times are a guess (docs/product/decisions.md
 Stories:
 - P1 — I tap the gear icon, an overlay "Demleme Süreleri" opens with four rows (Taze, Tam dem, Fazla demli, Zift), each with − / + buttons in 1-minute steps (long press repeats, 5-minute steps after 2 s). Kaydet saves, İptal discards (FR-8, docs/design/ui-spec.md §5).
 - P1 — If the values are not strictly increasing or out of range, Kaydet is disabled and a red error line explains why; nothing partial is saved (FR-5, AC-10).
-- P1 — Saved values survive reboot and power loss; the footer timeline shows the new values (FR-6, AC-9).
+- P1 — Saved values survive reboot and power loss; the stage list (offsets "+N dk") shows the new values (FR-6, AC-9).
 - P1 — Changing values while a brew runs re-evaluates the state within 1 s without restarting the timer (FR-7, AC-11).
 - P2 — Varsayılan restores 25/40/120/180 (FR-6, AC-12).
 - P2 — The overlay also has the "Sesli uyarı" on/off switch (stored now; sound itself comes in the next feature) and a Test button that is hidden until sound exists.

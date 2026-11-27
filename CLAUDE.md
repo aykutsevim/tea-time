@@ -19,7 +19,7 @@ Start at `docs/README.md`. Requirement IDs (FR-x, NFR-x, AC-x) come from `docs/p
 ## Commands
 - Activate ESP-IDF 5.4.x first (PowerShell): `. <IDF_PATH>\export.ps1` (if it fails with "Cannot import click", put the ESP-IDF bundled Python 3.11 from `<IDF_TOOLS_PATH>\tools\idf-python\3.11.x` first on `PATH`)
 - Build: `idf.py build`
-- Flash and monitor: `idf.py -p <PORT> flash monitor` — use the UART port (CH343). If the native USB port is also connected to the PC, UART flashing fails: flash via the native port ("USB JTAG/serial debug unit") or unplug it
+- Flash and monitor: `idf.py -p <PORT> flash monitor` — use the UART port (CH343). After a PC has been connected to the native USB port, the UART stops responding (no flashing, no log) until the board is power-cycled with the native cable unplugged; alternatively flash via the native port ("USB JTAG/serial debug unit")
 - Host tests: see `components/brew_model/test/README.md`
 
 ## Architecture rules

@@ -29,7 +29,7 @@ Implementation plan for sound-alerts:
 
 - components/board/buzzer.c/.h per docs/design/technical-spec.md §4.4a: LEDC timer 0 / channel 0, 8-bit duty, ~2.7 kHz 50 % for passive; Kconfig CONFIG_TEA_BUZZER_GPIO (6), CONFIG_TEA_BUZZER_ACTIVE, CONFIG_TEA_BUZZER_ACTIVE_LOW. API buzzer_init(), buzzer_play(const buzzer_note_t*, size_t n, uint8_t repeat), buzzer_stop(). Non-blocking esp_timer one-shot chain; safe to call from the LVGL task.
 - components/ui/ui_alerts.c: pattern definitions (FRESH 3×150/150 repeating every 10 s for max 60 s; PERFECT 2× short; SPOILED 1×800 ms). Transition detection in the UI refresh timer using brew_alert_state_for_transition(prev, now) from brew_model; suppress on boot/first evaluation and on resume (flag set by brew_timer resume path, wired in slice 07). Respect settings_get_sound() and quiet hours (settings keys quiet_from/quiet_to; check only when time(NULL) > 1700000000).
-- Toast: full-width 120 px object on lv_layer_top() with a transparent full-screen click catcher behind it (LV_OBJ_FLAG_CLICKABLE, consumes the event); ok colour = FRESH deep; dismiss → buzzer_stop(); auto-hide after 60 s.
+- Toast: full-width 120 px object on lv_layer_top() with a transparent full-screen click catcher behind it (LV_OBJ_FLAG_CLICKABLE, consumes the event); colour = FRESH `bar` per docs/design/ui-spec.md §5a; dismiss → buzzer_stop(); auto-hide after 60 s.
 - Header mute icon toggles settings_set_sound() (NVS write on user action only); overlay switch + Test button enabled.
 - Testing: device quickstart for AC-31…AC-36 with fast thresholds, with and without the buzzer connected; measure UI timer cost while beeping.
 ```

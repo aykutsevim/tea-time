@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Converts assets/images/*.png into LVGL 8 C image arrays for components/ui (specs/004-main-screen/research.md R4).
+// Converts the tea images in assets/images/ into LVGL 8 C image arrays (156x156, Design B) for components/ui (specs/004-main-screen/research.md R4).
 // Usage (repo root): npm ci --prefix tools && node tools/gen_images.mjs
 //
 // Tea images (white background): the background is removed by a flood fill from the image border over
@@ -20,14 +20,64 @@ const OUT_DIR = join(ROOT, 'components', 'ui', 'images');
 const NEAR_WHITE = 235;   // min(r,g,b) >= this counts as background for the flood fill
 const SOFT_RANGE = 20;    // alpha ramps from 0 to 255 over the last 20 levels below white
 
-// preview: background colour of the state circle (ui-spec §3.1 `soft`) used by --preview
+// Design B · Gece Ocağı (decisions D9): images 156x156 on a dark halo circle; no logo (D2).
+const TARGET = 156;
+// preview: halo colour of the state (ui-spec §3.1) used by --preview
 const IMAGES = [
-  { symbol: 'img_tea_idle', file: 'cay_demle.png', key: true, use: 'IDLE (teapot)', preview: [0xec, 0xe7, 0xe0] },
-  { symbol: 'img_tea_brewing', file: 'cay_acik.png', key: true, use: 'BREWING (light tea)', preview: [0xf6, 0xe6, 0xcc] },
-  { symbol: 'img_tea_ready', file: 'cay_standart.png', key: true, use: 'FRESH / PERFECT / OVER_STEEPED (red tea)', preview: [0xf7, 0xdd, 0xcf] },
-  { symbol: 'img_tea_spoiled', file: 'cay_zift.png', key: true, use: 'SPOILED (dark tea)', preview: [0xe3, 0xdc, 0xd8] },
-  { symbol: 'img_logo', file: 'rdc_partner_s.png', key: false, use: 'header logo', preview: [0xf5, 0xf3, 0xef] },
+  { symbol: 'img_tea_idle', file: 'cay_demle.png', key: true, use: 'IDLE (teapot)', preview: [0x21, 0x1b, 0x17] },
+  { symbol: 'img_tea_brewing', file: 'cay_acik.png', key: true, use: 'BREWING (light tea)', preview: [0x2a, 0x20, 0x17] },
+  { symbol: 'img_tea_ready', file: 'cay_standart.png', key: true, use: 'FRESH / PERFECT / OVER_STEEPED (red tea)', preview: [0x2b, 0x1c, 0x15] },
+  { symbol: 'img_tea_spoiled', file: 'cay_zift.png', key: true, use: 'SPOILED (dark tea)', preview: [0x3a, 0x1d, 0x1f] },
 ];
+
+// Area-average (box) resample on premultiplied colour, separable, deterministic.
+function resample(png, size) {
+  const { width: sw, height: sh, data } = png;
+  const pre = new Float64Array(sw * sh * 4);
+  for (let p = 0; p < sw * sh; p++) {
+    const a = data[p * 4 + 3] / 255;
+    pre[p * 4] = data[p * 4] * a;
+    pre[p * 4 + 1] = data[p * 4 + 1] * a;
+    pre[p * 4 + 2] = data[p * 4 + 2] * a;
+    pre[p * 4 + 3] = data[p * 4 + 3];
+  }
+  const axis = (srcLen, dstLen) => {
+    const s = srcLen / dstLen;
+    const taps = [];
+    for (let d = 0; d < dstLen; d++) {
+      const x0 = d * s, x1 = (d + 1) * s, w = [];
+      for (let i = Math.floor(x0); i < Math.ceil(x1); i++) {
+        const cover = Math.min(x1, i + 1) - Math.max(x0, i);
+        if (cover > 0) w.push([i, cover / s]);
+      }
+      taps.push(w);
+    }
+    return taps;
+  };
+  const tx = axis(sw, size), ty = axis(sh, size);
+  const tmp = new Float64Array(size * sh * 4);
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < size; x++) {
+      for (const [i, w] of tx[x]) {
+        for (let c = 0; c < 4; c++) tmp[(y * size + x) * 4 + c] += pre[(y * sw + i) * 4 + c] * w;
+      }
+    }
+  }
+  const out = new PNG({ width: size, height: size });
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const acc = [0, 0, 0, 0];
+      for (const [j, w] of ty[y]) {
+        for (let c = 0; c < 4; c++) acc[c] += tmp[(j * size + x) * 4 + c] * w;
+      }
+      const a = acc[3];
+      const p = (y * size + x) * 4;
+      out.data[p + 3] = clamp(Math.round(a), 0, 255);
+      for (let c = 0; c < 3; c++) out.data[p + c] = a > 0 ? clamp(Math.round(acc[c] / (a / 255)), 0, 255) : 0;
+    }
+  }
+  return out;
+}
 
 // Optional: --preview <dir> writes <symbol>.png composited on its circle colour, for visual checks.
 const previewArg = process.argv.indexOf('--preview');
@@ -138,14 +188,15 @@ const lv_img_dsc_t ${symbol} = {
 mkdirSync(OUT_DIR, { recursive: true });
 const rows = [];
 for (const img of IMAGES) {
-  const png = PNG.sync.read(readFileSync(join(SRC_DIR, img.file)));
-  if (img.key) keyBackground(png);
+  const src = PNG.sync.read(readFileSync(join(SRC_DIR, img.file)));
+  if (img.key) keyBackground(src);
+  const png = resample(src, TARGET);
   writeFileSync(join(OUT_DIR, `${img.symbol}.c`), toLvglC(img.symbol, img.file, png));
   if (PREVIEW_DIR) {
     mkdirSync(PREVIEW_DIR, { recursive: true });
     writePreview(png, img.preview, join(PREVIEW_DIR, `${img.symbol}.png`));
   }
-  rows.push(`| \`${img.symbol}\` | \`assets/images/${img.file}\` | ${png.width}×${png.height} | ${img.key ? 'background keyed (flood fill + soft edge)' : 'own alpha'} | ${img.use} |`);
+  rows.push(`| \`${img.symbol}\` | \`assets/images/${img.file}\` | ${png.width}×${png.height} | background keyed (flood fill + soft edge), box-downscaled from ${src.width}×${src.height} | ${img.use} |`);
   console.log(`gen_images: ${img.symbol}.c (${png.width}x${png.height})`);
 }
 
@@ -158,9 +209,9 @@ npm ci --prefix tools
 node tools/gen_images.mjs
 \`\`\`
 
-Format: \`LV_IMG_CF_TRUE_COLOR_ALPHA\`, 16-bit RGB565 (\`LV_COLOR_16_SWAP=0\`) + 8-bit alpha, 3 bytes per pixel. One array per image (legacy bug B3).
+Format: \`LV_IMG_CF_TRUE_COLOR_ALPHA\`, 16-bit RGB565 (\`LV_COLOR_16_SWAP=0\`) + 8-bit alpha, 3 bytes per pixel. One array per image (legacy bug B3). No logo (decisions D2).
 
-| Symbol | Source | Size | Alpha | Used for |
+| Symbol | Source | Size | Alpha / processing | Used for |
 |---|---|---|---|---|
 ${rows.join('\n')}
 

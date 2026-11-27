@@ -28,4 +28,4 @@ The legacy I2C driver (`driver/i2c.h`) is kept on purpose; its build-time deprec
 
 ## Known limitation
 
-While a PC is connected to the **native** USB-C port, flashing over the **UART** port fails (`No serial data received`). Flash over the native port (it appears as "USB JTAG/serial debug unit"), or unplug it. See `specs/002-board-bringup/quickstart.md` results.
+After a PC has been connected to the **native** USB-C port, the **UART** port stops answering (`No serial data received`, no boot log) — and it stays that way after unplugging the native cable until the board is **power-cycled** (seen in slices 01 and 03). Either flash over the native port (it appears as "USB JTAG/serial debug unit"), or unplug the native cable and power-cycle before using the UART. See `specs/002-board-bringup/quickstart.md` and `specs/004-main-screen/quickstart.md` results.

@@ -1,0 +1,32 @@
+menu "Tea Timer UI"
+
+    config TEA_FAST_THRESHOLDS
+        bool "Fast thresholds for testing (1/2/3/4 min)"
+        default n
+        help
+            Use 60/120/180/240 s instead of the defaults 25/40/120/180 min (FR-012).
+
+    config TEA_UI_FORCE_STATE
+        int "Debug: force a brew state (0 = live)"
+        range 0 6
+        default 0
+        help
+            0 = live. 1..6 = IDLE, BREWING, FRESH, PERFECT, OVER_STEEPED, SPOILED with a sample
+            elapsed value, for visual comparison with the design. Buttons are ignored.
+
+    config TEA_UI_ELAPSED_OFFSET_S
+        int "Debug: seconds added to a running brew's elapsed time"
+        range 0 359999
+        default 0
+        help
+            E.g. 3590 to see 59:59 -> 1:00:00 (AC-5) about 10 s after starting a brew.
+
+    config TEA_UI_GLYPH_TEST
+        bool "Debug: show the Turkish glyph test line"
+        default n
+
+    config TEA_UI_PERF_LOG
+        bool "Debug: log refresh callback timing once per minute"
+        default n
+
+endmenu
