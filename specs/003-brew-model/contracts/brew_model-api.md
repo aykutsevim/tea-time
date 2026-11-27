@@ -12,7 +12,9 @@ typedef struct {
     uint32_t t_fresh_s, t_perfect_s, t_over_s, t_spoiled_s;   /* cumulative from Start */
 } brew_thresholds_t;
 
-#define BREW_THRESHOLDS_DEFAULT ((brew_thresholds_t){ 1500u, 2400u, 7200u, 10800u })
+/* _INIT for static/const initialisers (a compound literal is not a constant expression in strict C11) */
+#define BREW_THRESHOLDS_DEFAULT_INIT { 1500u, 2400u, 7200u, 10800u }
+#define BREW_THRESHOLDS_DEFAULT ((brew_thresholds_t)BREW_THRESHOLDS_DEFAULT_INIT)
 
 typedef enum {
     BREW_THRESHOLDS_OK = 0,

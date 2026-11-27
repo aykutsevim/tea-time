@@ -53,18 +53,31 @@ tea-timer/
 ## 4. Modules and interfaces
 
 ### 4.1 `brew_model` (pure, host-testable)
+Implemented in slice 02; the header `components/brew_model/include/brew_model.h` is authoritative, the full contract is `specs/003-brew-model/contracts/brew_model-api.md`.
+
 ```c
 typedef enum { BREW_IDLE, BREW_BREWING, BREW_FRESH, BREW_PERFECT, BREW_OVER, BREW_SPOILED, BREW_STATE_COUNT } brew_state_t;
 
 typedef struct { uint32_t t_fresh_s, t_perfect_s, t_over_s, t_spoiled_s; } brew_thresholds_t;
+#define BREW_THRESHOLDS_DEFAULT_INIT { 1500u, 2400u, 7200u, 10800u }               // 25/40/120/180 min
+#define BREW_THRESHOLDS_DEFAULT ((brew_thresholds_t)BREW_THRESHOLDS_DEFAULT_INIT)
 
-bool         brew_thresholds_valid(const brew_thresholds_t *t);   // strictly increasing, within limits (functional-spec §3)
+typedef enum { BREW_THRESHOLDS_OK, BREW_THRESHOLDS_NOT_WHOLE_MINUTES,
+               BREW_THRESHOLDS_OUT_OF_RANGE, BREW_THRESHOLDS_NOT_INCREASING } brew_thresholds_result_t;
+
+// whole minutes -> fresh 1..600 min, spoiled <= 1440 min -> strictly increasing (functional-spec §3)
+brew_thresholds_result_t brew_thresholds_check(const brew_thresholds_t *t);
+bool         brew_thresholds_valid(const brew_thresholds_t *t);
 brew_state_t brew_state_for(bool running, uint32_t elapsed_s, const brew_thresholds_t *t);
-// seconds until next threshold; returns false in SPOILED/IDLE
-bool         brew_time_to_next(uint32_t elapsed_s, const brew_thresholds_t *t, uint32_t *remaining_s, brew_state_t *next);
-// 0..1000 progress inside the current stage
-uint16_t     brew_stage_progress_permille(uint32_t elapsed_s, const brew_thresholds_t *t);
+// seconds until next threshold; returns false when not running or SPOILED
+bool         brew_time_to_next(bool running, uint32_t elapsed_s, const brew_thresholds_t *t,
+                               uint32_t *remaining_s, brew_state_t *next);
+uint32_t     brew_remaining_minutes_ceil(uint32_t remaining_s);   // 0 = "under one minute" (ui-spec §2)
+// 0..1000 progress inside the current stage; 0 when not running, 1000 in SPOILED
+uint16_t     brew_stage_progress_permille(bool running, uint32_t elapsed_s, const brew_thresholds_t *t);
 void         brew_format_elapsed(uint32_t elapsed_s, char *buf, size_t len); // "MM:SS" or "H:MM:SS", capped 99:59:59
+const char  *brew_state_name(brew_state_t s);                      // "IDLE" … "OVER_STEEPED" … "SPOILED" (web API)
+brew_state_t brew_alert_state(brew_state_t prev, brew_state_t now); // newly entered state, else BREW_IDLE (FR-32)
 ```
 
 ### 4.2 `brew_timer` (the runtime; can live in `ui` or as its own small component)
