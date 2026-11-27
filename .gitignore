@@ -1,0 +1,20 @@
+# ESP-IDF build output
+build/
+build-host/
+sdkconfig
+sdkconfig.old
+managed_components/
+
+# dependencies.lock is intentionally tracked (legacy bug B11)
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp

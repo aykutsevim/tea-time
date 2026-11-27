@@ -1,0 +1,36 @@
+# CLAUDE.md — Tea Timer (ESP32-S3 + LVGL)
+
+## Project
+A single-screen tea brew timer on a Waveshare ESP32-S3-Touch-LCD-4.3 (800×480). It shows the brew state (text, colour, image), configurable stage intervals, Wi-Fi provisioning through a SoftAP captive portal, SNTP time, and the current date and time. The UI language is Turkish.
+
+The full specs are in `handover/`. Read `handover/README.md` first. The requirement IDs (FR-x, AC-x) come from there.
+
+## Hardware
+- Waveshare ESP32-S3-Touch-LCD-4.3: ESP32-S3-WROOM-1-N16R8 module, ST7262 800×480 RGB panel, GT911 touch, CH422G IO expander.
+- There is no RTC; the clock comes from SNTP.
+- Pin map, EXIO bits and caveats: `handover/05-hardware.md`. Schematic: `handover/datasheets/`.
+- Flash and monitor through the USB-C port marked UART (CH343P).
+
+## Stack
+- ESP-IDF 5.4.x, target esp32s3
+- LVGL 8.4.0 from the component registry. **Never modify LVGL sources.**
+- `espressif/esp_lcd_touch_gt911`
+
+## Commands
+- Build: `idf.py build`
+- Flash and monitor: `idf.py -p <PORT> flash monitor`
+- Host tests: see `components/brew_model/test/README.md`
+
+## Architecture rules
+- `components/brew_model` is pure C: no LVGL, FreeRTOS or ESP-IDF includes. All state logic goes here and is unit-tested.
+- Every `lv_*` call from outside the LVGL task must be wrapped in `lvgl_port_lock()` / `lvgl_port_unlock()`. Network and settings event handlers never call LVGL directly. They signal the UI, and a UI `lv_timer` applies the changes.
+- Update widgets only when their value changes.
+- NVS writes only on user actions (Start, Reset, Save).
+- All user-visible strings live in `components/ui/ui_strings.c`.
+- Fonts are custom-generated with Turkish glyphs (`components/ui/fonts/README.md` holds the exact `lv_font_conv` commands).
+- The board code in `components/board` is ported from known-good legacy code. Change it only when necessary.
+
+## Conventions
+- C11, `-Wall -Wextra -Werror` on app components, `PRIu32`/`PRId64` for format specifiers.
+- One `static const char *TAG` per `.c` file.
+- Work milestone by milestone (`handover/03-technical-spec.md` §10). Finish each with a buildable, flashable state.
