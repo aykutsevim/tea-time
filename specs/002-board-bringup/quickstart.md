@@ -52,3 +52,35 @@ Power-cycle 10 times with a stopwatch from plugging in to the first visible fram
 ## 6. Record results
 
 Append a "## Results (date)" table to this file: each check, PASS/FAIL, measured boot times, photos of the placeholder screen if useful.
+
+## Results (2026-11-27)
+
+Board: ESP32-S3 (QFN56) rev v0.2, 8 MB octal PSRAM, MAC d8:3b:da:70:a0:14. ESP-IDF v5.4.5. UART port COM7 (CH343), native port COM5 (USB-Serial/JTAG).
+Firmware: commit `c942e41` (step 2). Step 1 (`61480bc`) was flashed and checked first.
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| §1 | Build, zero warnings in `main/` + `components/board/` | PASS | `idf.py build` (also after `fullclean`); 0 app warnings |
+| §2 | Flash size 16 MB + 6 partitions logged by the app | PASS | `main: flash size: 16 MB`, nvs/otadata/phy_init/ota_0/ota_1/storage at the data-model offsets |
+| §2 | EXIO end state | PASS | `board: EXIO state 0x1E` |
+| §2 | `board_init` < 1 s after app start (G2) | PASS | 575 ms |
+| §2 | First frame (app clock) | PASS | 649 ms after app start; ROM+bootloader ≈ 0.35 s before that → ≈ 1.0 s from power-on |
+| §2 | 10 power cycles with a stopwatch < 2 s (SC-001) | OPEN | not timed with a stopwatch; log-based estimate ≈ 1.0 s |
+| §2 | Power-bank boot (optional edge case) | OPEN | not done |
+| §2 | Screen shows "Tea Timer" + "v0.1.0" | PASS | confirmed by the user |
+| §3.1–3.2 | Stable picture, no flicker/tearing, drag follows | PASS | user visual check (duration not timed) |
+| §3.3 | Corners + centre within 20 px | PASS | user check |
+| §3.4 | Backlight test: off, back on after ~3 s | PASS | user check after step 2 |
+| §4.1 | Flash over UART with auto reset | PASS | 4 flashes over COM7 |
+| §4.2 | Flash over UART while native port is connected | **FAIL → known limitation** | esptool: `Failed to connect to ESP32-S3: No serial data received` (repeatable). Flashing over the native port (COM5) works. Documented in `CLAUDE.md` and `components/board/README.md`; root cause not investigated (decision: document) |
+| §4.3 | Native port detected 3/3 replugs (SC-005) | PASS | Windows: "USB JTAG/serial debug unit", VID 303A PID 1001; user replugged 3 times |
+| §5.1 | Clean-clone build (SC-004) | PASS (stand-in) | clone of `002-board-bringup` in `D:\tt-cc`: exit 0, 0.8 min (IDF caches warm), 0 app warnings, 0 tracked changes. A build on a second PC remains OPEN |
+| §5.2 | Lock file: LVGL 8.4.0, GT911 1.2.1, no absolute paths | PASS | `dependencies.lock` |
+| §5.3 | No demo code linked | PASS | 0 `lv_demo` symbols in `build/tea_timer.map` |
+
+Deviations from the plan found during implementation:
+- `esp_lcd_touch_get_coordinates()` is deprecated in `esp_lcd_touch` 1.2 → replaced by `esp_lcd_touch_get_data()` in `lvgl_port.c` (minimal warning fix, T014).
+- GT911 driver 1.2 sets `scl_speed_hz`, which the legacy I2C path rejects (touch init failed on the first flash) → cleared in `board_lcd.c`.
+- `lv_refr_now()` from `app_main` deadlocks with this port (flush waits for a vsync notification addressed to the LVGL task) → first-frame time is logged from an `LV_EVENT_DRAW_POST_END` handler instead (T017).
+- The EXIO start state is `0x1C` (USB mode and SD deselected from the start) rather than the legacy intermediate `0x2C`; T031 and T035 collapsed into one sequence.
+- Windows path length: a clone inside the deep scratchpad path fails to build (ninja cannot create files); use a short path.

@@ -33,7 +33,10 @@ $p = @()
 $binExt = '.png', '.pdf', '.jpg', '.gif', '.zip'
 Get-ChildItem $root -Recurse -File -Force | Where-Object {
     $rel = Get-Rel $_.FullName
-    -not ($rel.StartsWith('.git/') -or $rel.StartsWith("$featureDir/") -or $binExt -contains $_.Extension.ToLower())
+    # build output and downloaded components are git-ignored and not project text
+    -not ($rel.StartsWith('.git/') -or $rel.StartsWith('build/') -or $rel.StartsWith('managed_components/') -or
+          $rel -eq 'sdkconfig' -or $rel -eq 'sdkconfig.old' -or
+          $rel.StartsWith("$featureDir/") -or $binExt -contains $_.Extension.ToLower())
 } | ForEach-Object {
     $hits = Select-String -LiteralPath $_.FullName -Pattern 'handover(?!-reorg)'
     foreach ($h in $hits) { $p += "$(Get-Rel $_.FullName):$($h.LineNumber)" }

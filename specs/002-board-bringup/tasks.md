@@ -101,7 +101,7 @@ description: "Task list for board bring-up and project skeleton (Slice 01)"
 - [X] T026 [US5] Rename Kconfig symbols in `components/board/Kconfig` from `EXAMPLE_LVGL_PORT_*` / `EXAMPLE_LCD_RGB_BOUNCE_BUFFER_HEIGHT` to `BOARD_LVGL_PORT_*` / `BOARD_LCD_RGB_BOUNCE_BUFFER_HEIGHT` (table in [data-model.md](data-model.md) BoardConfig); update every `CONFIG_EXAMPLE_*` use in `components/board/lvgl_port.h`, `components/board/lvgl_port.c`, `components/board/board_lcd_priv.h`, and the two lines in `sdkconfig.defaults`
 - [X] T027 [US5] Delete the local `sdkconfig`, run `idf.py fullclean` and `idf.py build`; confirm zero warnings in `main/` and `components/board/` and that the generated `sdkconfig` contains `CONFIG_BOARD_LVGL_PORT_TASK_CORE=1` and `CONFIG_BOARD_LVGL_PORT_AVOID_TEAR_MODE=3`
 - [X] T028 [US5] Check quickstart Â§5.2â€“5.3: `dependencies.lock` has no absolute paths; search `build/tea_timer.map` for `lv_demo` â†’ no matches
-- [ ] T029 [US5] Clean-clone build check (quickstart Â§5.1): `git clone` the branch into the scratchpad directory, activate IDF, `idf.py build`; record time and warning count; delete the clone afterwards. This stands in for SC-004's "second machine" (it proves no absolute paths and no local edits); record in the results that a build on a second PC is still an open manual check
+- [X] T029 [US5] Clean-clone build check (quickstart Â§5.1): `git clone` the branch into the scratchpad directory, activate IDF, `idf.py build`; record time and warning count; delete the clone afterwards. This stands in for SC-004's "second machine" (it proves no absolute paths and no local edits); record in the results that a build on a second PC is still an open manual check
 
 **Checkpoint**: clean API and portable build; display/touch re-verified in T034.
 
@@ -131,7 +131,7 @@ description: "Task list for board bring-up and project skeleton (Slice 01)"
 
 - [X] T035 [US4] In `components/board/board_lcd.c` set the final state explicitly at the end of `board_touch_reset()`: `SD_CS=1`, `USB_SEL=0`, then log `ESP_LOGI(TAG, "EXIO state 0x%02X", board_exio_state())`; if the state is not `0x1E`, `board_init()` logs an error and returns `ESP_ERR_INVALID_STATE` after finishing the rest of init (display still usable; `main.c` logs the error instead of aborting) â€” per [contracts/board-api.md](contracts/board-api.md) G1
 - [X] T036 [US4] Build, **(device)** flash over the UART port (auto reset) **with the native USB-C port also plugged into the PC** (spec edge case: both work, flashing undisturbed); confirm the log line `EXIO state 0x1E`; then unplug/replug the native USB-C port 3 times and confirm a USB device appears each time (quickstart Â§4)
-- [ ] T037 [US4] Commit "board: board_ API, CH422G shadow byte, USB mode (step 2)"
+- [X] T037 [US4] Commit "board: board_ API, CH422G shadow byte, USB mode (step 2)"
 
 **Checkpoint**: all five stories verified.
 
@@ -139,10 +139,10 @@ description: "Task list for board bring-up and project skeleton (Slice 01)"
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T038 [P] Add `components/board/README.md`: purpose, public API pointer to `include/board.h`, origin (`docs/legacy/board_bringup/`), what changed vs legacy (renames, B12, B14 shadow byte, final `0x1E`), Kconfig menu "Board"
-- [ ] T039 [P] Update `CLAUDE.md` "Commands" with the ESP-IDF activation line used in this repo (IDF 5.4.x, `export.ps1`), without machine-specific paths beyond a placeholder `<IDF_PATH>`
-- [ ] T040 Append "## Results (date)" to `specs/002-board-bringup/quickstart.md` with every check from Â§1â€“Â§5: PASS/FAIL, 10 boot times, corner offsets, USB attempts, clean-clone time
-- [ ] T041 Run `powershell -ExecutionPolicy Bypass -File specs/001-handover-reorg/validate.ps1` (docs still consistent) and commit "slice 01: docs and results"; ask the user before merging `002-board-bringup` into `main`
+- [X] T038 [P] Add `components/board/README.md`: purpose, public API pointer to `include/board.h`, origin (`docs/legacy/board_bringup/`), what changed vs legacy (renames, B12, B14 shadow byte, final `0x1E`), Kconfig menu "Board"
+- [X] T039 [P] Update `CLAUDE.md` "Commands" with the ESP-IDF activation line used in this repo (IDF 5.4.x, `export.ps1`), without machine-specific paths beyond a placeholder `<IDF_PATH>`
+- [X] T040 Append "## Results (date)" to `specs/002-board-bringup/quickstart.md` with every check from Â§1â€“Â§5: PASS/FAIL, 10 boot times, corner offsets, USB attempts, clean-clone time
+- [X] T041 Run `powershell -ExecutionPolicy Bypass -File specs/001-handover-reorg/validate.ps1` (docs still consistent) and commit "slice 01: docs and results"; ask the user before merging `002-board-bringup` into `main`
 
 ---
 
