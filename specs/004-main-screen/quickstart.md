@@ -34,12 +34,12 @@ idf.py -p COM7 flash monitor
 
 | Step | Expected | Covers |
 |---|---|---|
-| Boot | idle screen: teapot, BEKLEMEDE, "Henüz demlenmedi", "00:00", idle hint, start enabled, Sıfırla disabled, empty footer with +0/+1/+2/+3/+4 dk; log `ui: first frame at N ms` (N + bootloader < 2 s) | AC-1, FR-011, US5-1, US6-1 |
-| Tap start | ≤ 1 s: "Demleniyor...", light-tea image, DEMLENİYOR, counts 00:01, 00:02…; start disabled, Sıfırla enabled; "Taze olmasına 1 dk", stage bar fills | AC-2, AC-4 |
+| Boot | idle screen: teapot, BEKLEMEDE, "Henüz demlenmedi", "00:00", idle hint, start enabled, Sıfırla disabled, empty ring without marker, stage list with +0/+1/+2/+3/+4 dk and "—"; log `ui: first frame at N ms` (N + bootloader < 2 s) | AC-1, FR-011, US5-1, US6-1 |
+| Tap start | ≤ 1 s: "Demleniyor...", light-tea image, DEMLENİYOR, counts 00:01, 00:02…; start disabled, Sıfırla enabled; "Taze olmasına 1 dk", BREWING arc fills, marker moves | AC-2, AC-4 |
 | t = 60 s ± 1 | FRESH: "Taze!", red-tea image, TAZE colours, "Tam demine 1 dk" | AC-3, AC-4 |
 | last minute of a stage | "… 1 dk'dan az" | AC-4 |
 | t = 120 s / 180 s | PERFECT, then OVER_STEEPED (same image, new chip/colours/text) | AC-3 |
-| t = 240 s | SPOILED: dark-tea image, "Artık İçme!", full bar, "—"; footer all full, Zift current | AC-3, AC-4, US5-3 |
+| t = 240 s | SPOILED: dark-tea image, ⚠ İÇİLMEZ chip, "Artık İçme!", "—"; all arcs full, Zift row current | AC-3, AC-4, US5-3 |
 | keep running | elapsed keeps counting (AC-7); 10-minute stopwatch comparison: exactly 600 s more (SC-003) | AC-7, SC-003 |
 | Sıfırla | ≤ 1 s full idle state | AC-6 |
 | Every state | all Turkish characters correct (also enable `CONFIG_TEA_UI_GLYPH_TEST` once) | AC-8 |
@@ -51,7 +51,7 @@ SC-008: with the device on a desk, a person 3 m away names the state shown (6 st
 
 ## 4. Visual comparison
 
-Build with `CONFIG_TEA_UI_FORCE_STATE=1…6` (or step through a live fast brew), photograph each state, compare with the design canvas (`docs/design/ui-spec.md §1` link) — only D0–D12 differences allowed (SC-004).
+Build with `CONFIG_TEA_UI_FORCE_STATE=1…6` (or step through a live fast brew), photograph each state, compare with the design canvas (artboard `B_Ekran`, `docs/design/ui-spec.md §1` link) — only D0–D12 differences allowed (SC-004).
 
 ## 5. Responsiveness
 
