@@ -77,6 +77,22 @@ static void touch_event_cb(lv_event_t *e)
     }
 }
 
+/* DIAG: remove in slice 03 — backlight test (FR-005, research R8). Runs in the LVGL task. */
+static void backlight_restore_cb(lv_timer_t *t)
+{
+    board_backlight_set(true);
+    lv_timer_del(t);
+}
+
+static void backlight_test_cb(lv_event_t *e)
+{
+    (void)e;
+    if (board_backlight_set(false) == ESP_OK) {
+        lv_timer_t *t = lv_timer_create(backlight_restore_cb, 3000, NULL);
+        lv_timer_set_repeat_count(t, 1);
+    }
+}
+
 /* Logs the first completed draw of the screen (FR-001, FR-014). Runs in the LVGL task.
  * lv_refr_now() must not be called from app_main: the port's flush waits for a vsync
  * notification addressed to the LVGL task, so a refresh from another task would block. */
@@ -114,6 +130,16 @@ static void create_placeholder_screen(void)
     lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_RELEASED, NULL);
+
+    /* DIAG: remove in slice 03 */
+    lv_obj_t *btn = lv_btn_create(scr);
+    lv_obj_set_size(btn, 220, 56);
+    lv_obj_align(btn, LV_ALIGN_BOTTOM_RIGHT, -24, -24);
+    lv_obj_add_event_cb(btn, backlight_test_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *btn_label = lv_label_create(btn);
+    lv_label_set_text(btn_label, "Backlight test");
+    lv_obj_set_style_text_font(btn_label, &lv_font_montserrat_20, 0);
+    lv_obj_center(btn_label);
 
     lv_obj_add_event_cb(scr, first_frame_cb, LV_EVENT_DRAW_POST_END, NULL);
 }
