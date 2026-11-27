@@ -1,0 +1,14 @@
+{
+  "name": "tea-timer-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline asset generators for the Tea Timer firmware (fonts, images). Not used by idf.py build.",
+  "scripts": {
+    "fonts": "node gen_fonts.mjs",
+    "images": "node gen_images.mjs"
+  },
+  "devDependencies": {
+    "lv_font_conv": "1.5.2",
+    "pngjs": "7.0.0"
+  }
+}

@@ -18,3 +18,6 @@ __pycache__/
 Thumbs.db
 *.tmp
 *.swp
+
+# Asset generator tools (tools/package.json)
+tools/node_modules/
