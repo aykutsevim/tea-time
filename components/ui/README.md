@@ -7,7 +7,8 @@ The Tea Timer main screen on LVGL 8.4 — **Design B · Gece Ocağı** (dark the
 | File | Role |
 |---|---|
 | `include/ui.h` | `ui_main_create()` — call once from `app_main` with `board_lvgl_lock()` held |
-| `ui_main.c` | screen build (left column: ring, halo, image, buttons; right column: header row, text block, stage list), 250 ms refresh, button handlers, debug options |
+| `ui_main.c` | screen build (left column: ring, halo, image, buttons; right column: header row, text block, stage list), 250 ms refresh, `SETTINGS_EVENT` dirty-flag drain, button handlers, debug options |
+| `ui_settings_overlay.c/.h` | modal `"Demleme Süreleri"` overlay on `lv_layer_top()` (520×360 Design B card, ±1/±5 min spinners, live `brew_model` validation, **Varsayılan**/**İptal**/**Kaydet**, **Sesli uyarı** switch) |
 | `ui_strings.c/.h` | **every** user-visible Turkish text (the only file allowed to contain them) |
 | `ui_theme.c/.h` | dark palette tokens, per-state colours (`bar`, `dim`, `text`, `halo`, `btn_text`), shared styles |
 | `ui_assets.h` | declarations of the generated fonts and images |
@@ -18,6 +19,7 @@ The Tea Timer main screen on LVGL 8.4 — **Design B · Gece Ocağı** (dark the
 
 ```
 brew_timer (running, elapsed_s)          esp_timer, no LVGL
+settings   (thresholds, SETTINGS_EVENT)  NVS + mutex -> atomic dirty flag (no LVGL in callback)
         │
         ▼  every 250 ms (lv_timer, LVGL task) and immediately after Start / Sıfırla
 brew_model (state, time to next, minutes, stage progress, elapsed text)   pure C, host-tested
@@ -32,7 +34,6 @@ Rules (constitution II/III): no state rule lives in the UI — everything comes 
 
 | Option | Default | Use |
 |---|---|---|
-| `CONFIG_TEA_FAST_THRESHOLDS` | n | 1/2/3/4 min thresholds for testing |
 | `CONFIG_TEA_UI_FORCE_STATE` | 0 | debug: 1–6 force IDLE…SPOILED (photos); buttons ignored |
 | `CONFIG_TEA_UI_ELAPSED_OFFSET_S` | 0 | debug: add seconds to elapsed (e.g. 3590 to see 59:59 → 1:00:00) |
 | `CONFIG_TEA_UI_GLYPH_TEST` | n | debug: Turkish glyph test box in every text font |

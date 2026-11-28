@@ -1,6 +1,6 @@
 /*
  * Tea Timer — application entry point.
- * Init order (docs/design/technical-spec.md §5): NVS -> event loop -> netif -> board -> UI.
+ * Init order (docs/design/technical-spec.md §5): NVS -> event loop -> netif -> settings -> board -> UI.
  */
 #include <inttypes.h>
 
@@ -15,6 +15,7 @@
 #include "nvs_flash.h"
 
 #include "board.h"
+#include "settings.h"
 #include "ui.h"
 
 static const char *TAG = "main";
@@ -58,6 +59,7 @@ void app_main(void)
     nvs_init();
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(settings_load());
 
     esp_err_t err = board_init();
     if (err != ESP_OK) {

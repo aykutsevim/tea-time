@@ -6,16 +6,21 @@
  * come only from brew_model (constitution II). Widgets are touched only when their value changes.
  */
 #include <inttypes.h>
+#include <stdatomic.h>
 #include <stdio.h>
 
+#include "esp_err.h"
+#include "esp_event.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "lvgl.h"
 
 #include "brew_model.h"
 #include "brew_timer.h"
+#include "settings.h"
 #include "ui.h"
 #include "ui_assets.h"
+#include "ui_settings_overlay.h"
 #include "ui_strings.h"
 #include "ui_theme.h"
 
@@ -38,9 +43,10 @@ static const char *TAG = "ui";
 #define HALO_D        180
 #define BTN_Y         (RING_Y + RING_BOX + 22)
 #define BTN_H         56
-#define BTN_START_W   166
-#define BTN_RESET_W   104
+#define BTN_START_W   204
+#define BTN_RESET_W   94
 #define BTN_GAP       10
+#define BTN_X         (RING_CX - (BTN_START_W + BTN_GAP + BTN_RESET_W) / 2)
 
 #define COL_X         352
 #define COL_W         424
@@ -82,12 +88,26 @@ static lv_obj_t *s_row_name[N_STAGES];
 static lv_obj_t *s_row_offset[N_STAGES];
 static lv_obj_t *s_row_time[N_STAGES];
 
-/* ---- Thresholds (slice 04 replaces this with settings) ---------------------------------------- */
-#if CONFIG_TEA_FAST_THRESHOLDS
-static const brew_thresholds_t s_thr = { 60u, 120u, 180u, 240u };
-#else
-static const brew_thresholds_t s_thr = BREW_THRESHOLDS_DEFAULT_INIT;
+/* ---- Thresholds (loaded from settings, refreshed on SETTINGS_EVENT via atomic flag) ----------- */
+static brew_thresholds_t s_thr = BREW_THRESHOLDS_DEFAULT_INIT;
+static atomic_bool s_settings_dirty;
+
+static void on_settings_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)id;
+    (void)data;
+    atomic_store(&s_settings_dirty, true);
+}
+
+static void gear_cb(lv_event_t *e)
+{
+    (void)e;
+#if CONFIG_TEA_UI_FORCE_STATE == 0
+    ui_settings_overlay_open();
 #endif
+}
 
 /* ---- Refresh cache (data-model RefreshCache) --------------------------------------------------- */
 typedef enum { ROLE_FUTURE = 0, ROLE_CURRENT, ROLE_DONE, ROLE_UNSET } stage_role_t;
@@ -198,7 +218,7 @@ static void build_left(lv_obj_t *scr)
     lv_obj_add_style(s_btn_start, &ui_style_btn_primary, 0);
     lv_obj_add_style(s_btn_start, &ui_style_btn_disabled, LV_STATE_DISABLED);
     lv_obj_set_size(s_btn_start, BTN_START_W, BTN_H);
-    lv_obj_set_pos(s_btn_start, RING_X, BTN_Y);
+    lv_obj_set_pos(s_btn_start, BTN_X, BTN_Y);
     s_btn_start_label = label(s_btn_start, &font_dmsans_17sb, UI_COLOR_BG, UI_STR_BTN_START);
     lv_obj_set_style_text_color(s_btn_start_label, lv_color_hex(UI_COLOR_FAINT), LV_STATE_DISABLED);
     lv_obj_center(s_btn_start_label);
@@ -208,7 +228,7 @@ static void build_left(lv_obj_t *scr)
     lv_obj_add_style(s_btn_reset, &ui_style_btn_outline, 0);
     lv_obj_add_style(s_btn_reset, &ui_style_btn_disabled, LV_STATE_DISABLED);
     lv_obj_set_size(s_btn_reset, BTN_RESET_W, BTN_H);
-    lv_obj_set_pos(s_btn_reset, RING_X + BTN_START_W + BTN_GAP, BTN_Y);
+    lv_obj_set_pos(s_btn_reset, BTN_X + BTN_START_W + BTN_GAP, BTN_Y);
     lv_obj_t *lr = label(s_btn_reset, &font_dmsans_17sb, UI_COLOR_TEXT_PRIMARY, UI_STR_BTN_RESET);
     lv_obj_set_style_text_color(lr, lv_color_hex(UI_COLOR_FAINT), LV_STATE_DISABLED);
     lv_obj_center(lr);
@@ -227,9 +247,10 @@ static void build_header(lv_obj_t *scr)
     lv_obj_set_style_text_align(s_clock, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(s_clock, COL_RIGHT - CLOCK_W, HEADER_LINE_Y - 12 - 44);
 
-    /* gear - sound - Wi-Fi, left of the clock; inert in this slice (contract U5, decisions D3) */
+    /* gear (slice 04 overlay) - sound (slice 05) - Wi-Fi (slice 06), left of the clock (D3) */
     const lv_coord_t wifi_x = COL_RIGHT - CLOCK_W - 10 - ICON_BOX;
-    icon_button(scr, wifi_x - 2 * ICON_BOX, LV_SYMBOL_SETTINGS, UI_COLOR_TEXT_SECONDARY);
+    lv_obj_t *gear = icon_button(scr, wifi_x - 2 * ICON_BOX, LV_SYMBOL_SETTINGS, UI_COLOR_TEXT_SECONDARY);
+    lv_obj_add_event_cb(gear, gear_cb, LV_EVENT_CLICKED, NULL);
     icon_button(scr, wifi_x - ICON_BOX, LV_SYMBOL_VOLUME_MAX, UI_COLOR_TEXT_SECONDARY);
     icon_button(scr, wifi_x, LV_SYMBOL_WIFI, UI_COLOR_MUTED);
 
@@ -534,9 +555,15 @@ static int64_t s_perf_last_log;
 static void refresh_timer_cb(lv_timer_t *t)
 {
     (void)t;
+    bool dirty = atomic_exchange(&s_settings_dirty, false);
+    if (dirty) {
+        settings_get_thresholds(&s_thr);
+        ESP_LOGI(TAG, "reloaded thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s",
+                 s_thr.t_fresh_s, s_thr.t_perfect_s, s_thr.t_over_s, s_thr.t_spoiled_s);
+    }
 #if CONFIG_TEA_UI_PERF_LOG
     int64_t t0 = esp_timer_get_time();
-    ui_refresh(false);
+    ui_refresh(dirty);
     int64_t dt = esp_timer_get_time() - t0;
     s_perf_sum += dt;
     s_perf_n++;
@@ -552,7 +579,7 @@ static void refresh_timer_cb(lv_timer_t *t)
         s_perf_last_log = t0;
     }
 #else
-    ui_refresh(false);
+    ui_refresh(dirty);
 #endif
 }
 
@@ -607,11 +634,15 @@ static void build_glyph_test(lv_obj_t *scr)
 /* ---- Public ----------------------------------------------------------------------------------- */
 void ui_main_create(void)
 {
+    settings_get_thresholds(&s_thr);
     if (!brew_thresholds_valid(&s_thr)) {
         ESP_LOGE(TAG, "invalid thresholds (check %d)", (int)brew_thresholds_check(&s_thr));
     }
     ESP_LOGI(TAG, "thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s",
              s_thr.t_fresh_s, s_thr.t_perfect_s, s_thr.t_over_s, s_thr.t_spoiled_s);
+
+    atomic_init(&s_settings_dirty, false);
+    ESP_ERROR_CHECK(esp_event_handler_register(SETTINGS_EVENT, ESP_EVENT_ANY_ID, on_settings_event, NULL));
 
     ui_theme_init();
 

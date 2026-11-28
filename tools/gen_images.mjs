@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 // Converts the tea images in assets/images/ into LVGL 8 C image arrays (156x156, Design B) for components/ui (specs/004-main-screen/research.md R4).
-// Usage (repo root): npm ci --prefix tools && node tools/gen_images.mjs
+// Originals in assets/images/ are never modified.
+// Usage (repo root): npm ci --prefix tools && node tools/gen_images.mjs [--preview <dir>]
 //
-// Tea images (white background): the background is removed by a flood fill from the image border over
-// near-white pixels, so white highlights inside the glass stay opaque; filled pixels get a soft alpha and
-// are un-premultiplied against white to avoid a light fringe. The logo keeps its own alpha.
+// Background keying for dark themes (Design B · Gece Ocağı):
+// 1. Chroma-aware flood fill from the image border removes pure white, JPEG compression blocks, and
+//    neutral grey drop shadows on white without entering warm copper or coloured tea interiors.
+// 2. White-matte colour decontamination recovers smooth alpha and interior foreground RGB on the
+//    anti-aliased silhouette band so no white fringe remains on dark backgrounds.
+// 3. Area-average (box) downscale on premultiplied colour to 156x156.
 // Format: LV_IMG_CF_TRUE_COLOR_ALPHA, 16-bit colour, LV_COLOR_16_SWAP = 0 -> [rgb565 lo, rgb565 hi, alpha].
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,18 +21,18 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_DIR = join(ROOT, 'assets', 'images');
 const OUT_DIR = join(ROOT, 'components', 'ui', 'images');
 
-const NEAR_WHITE = 235;   // min(r,g,b) >= this counts as background for the flood fill
-const SOFT_RANGE = 20;    // alpha ramps from 0 to 255 over the last 20 levels below white
-
 // Design B · Gece Ocağı (decisions D9): images 156x156 on a dark halo circle; no logo (D2).
 const TARGET = 156;
-// preview: halo colour of the state (ui-spec §3.1) used by --preview
+// kind: 'teapot' (opaque copper + dark handles, neutral drop shadow under base)
+//       'glass'  (clear glass upper rim + coloured tea body + glass base, JPEG fringe on white)
 const IMAGES = [
-  { symbol: 'img_tea_idle', file: 'cay_demle.png', key: true, use: 'IDLE (teapot)', preview: [0x21, 0x1b, 0x17] },
-  { symbol: 'img_tea_brewing', file: 'cay_acik.png', key: true, use: 'BREWING (light tea)', preview: [0x2a, 0x20, 0x17] },
-  { symbol: 'img_tea_ready', file: 'cay_standart.png', key: true, use: 'FRESH / PERFECT / OVER_STEEPED (red tea)', preview: [0x2b, 0x1c, 0x15] },
-  { symbol: 'img_tea_spoiled', file: 'cay_zift.png', key: true, use: 'SPOILED (dark tea)', preview: [0x3a, 0x1d, 0x1f] },
+  { symbol: 'img_tea_idle', file: 'cay_demle.png', kind: 'teapot', use: 'IDLE (teapot)', preview: [0x21, 0x1b, 0x17] },
+  { symbol: 'img_tea_brewing', file: 'cay_acik.png', kind: 'glass', use: 'BREWING (light tea)', preview: [0x2a, 0x20, 0x17] },
+  { symbol: 'img_tea_ready', file: 'cay_standart.png', kind: 'glass', use: 'FRESH / PERFECT / OVER_STEEPED (red tea)', preview: [0x2b, 0x1c, 0x15] },
+  { symbol: 'img_tea_spoiled', file: 'cay_zift.png', kind: 'glass', use: 'SPOILED (dark tea)', preview: [0x3a, 0x1d, 0x1f] },
 ];
+
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // Area-average (box) resample on premultiplied colour, separable, deterministic.
 function resample(png, size) {
@@ -93,19 +97,93 @@ function writePreview(png, bg, path) {
   writeFileSync(path, PNG.sync.write(out));
 }
 
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+// Compute shortest 8-connected distance (up to maxDist) from mask==1 pixels.
+function distanceFromMask(mask, w, h, maxDist) {
+  const dist = new Uint8Array(w * h);
+  dist.fill(255);
+  const queue = [];
+  for (let p = 0; p < w * h; p++) {
+    if (mask[p]) {
+      dist[p] = 0;
+      queue.push(p);
+    }
+  }
+  let head = 0;
+  while (head < queue.length) {
+    const p = queue[head++];
+    const d = dist[p];
+    if (d >= maxDist) continue;
+    const x = p % w;
+    const y = (p - x) / w;
+    for (let dy = -1; dy <= 1; dy++) {
+      const ny = y + dy;
+      if (ny < 0 || ny >= h) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx;
+        if (nx < 0 || nx >= w) continue;
+        const np = ny * w + nx;
+        if (dist[np] > d + 1) {
+          dist[np] = d + 1;
+          queue.push(np);
+        }
+      }
+    }
+  }
+  return dist;
+}
 
-function keyBackground(png) {
+// Find average colour of nearby core foreground pixels (dist >= minCoreDist) for colour decontamination.
+function sampleCoreColor(data, dist, w, h, x, y, minCoreDist, radius) {
+  let sr = 0, sg = 0, sb = 0, sw = 0;
+  for (let dy = -radius; dy <= radius; dy++) {
+    const ny = y + dy;
+    if (ny < 0 || ny >= h) continue;
+    for (let dx = -radius; dx <= radius; dx++) {
+      const nx = x + dx;
+      if (nx < 0 || nx >= w) continue;
+      const np = ny * w + nx;
+      if (dist[np] >= minCoreDist) {
+        const wgt = 1 / (dx * dx + dy * dy + 0.5);
+        sr += data[np * 4] * wgt;
+        sg += data[np * 4 + 1] * wgt;
+        sb += data[np * 4 + 2] * wgt;
+        sw += wgt;
+      }
+    }
+  }
+  if (sw === 0) return null;
+  return [sr / sw, sg / sw, sb / sw];
+}
+
+// Key a white-studio product image so it composites cleanly onto a dark/black background.
+function keyForDarkBg(png, kind) {
   const { width: w, height: h, data } = png;
-  const visited = new Uint8Array(w * h);
-  const isNearWhite = (i) => Math.min(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) >= NEAR_WHITE;
+  const orig = new Uint8ClampedArray(data);
+  const bg = new Uint8Array(w * h);
+
+  // Step 1: Border flood fill over background (pure white + JPEG noise + teapot neutral drop shadow).
+  const isBgPixel = (p) => {
+    const r = orig[p * 4], g = orig[p * 4 + 1], b = orig[p * 4 + 2];
+    const hi = Math.max(r, g, b);
+    const lo = Math.min(r, g, b);
+    const sat = hi - lo;
+    if (kind === 'teapot') {
+      // Copper is warm (sat > 18); dark wood handles are dark (lo < 85).
+      // Neutral white/grey studio background and bottom drop shadow have low saturation.
+      return (lo >= 224) || (lo >= 85 && sat <= 18);
+    }
+    // Tea glass: clear white background + JPEG ringing blocks without crossing the faint glass rim or base.
+    return (lo >= 238) || (lo >= 230 && sat <= 10);
+  };
+
   const stack = [];
   for (let x = 0; x < w; x++) { stack.push(x, (h - 1) * w + x); }
   for (let y = 0; y < h; y++) { stack.push(y * w, y * w + w - 1); }
   while (stack.length) {
     const p = stack.pop();
-    if (visited[p] || !isNearWhite(p)) continue;
-    visited[p] = 1;
+    if (bg[p] || !isBgPixel(p)) continue;
+    bg[p] = 1;
     const x = p % w;
     const y = (p - x) / w;
     if (x > 0) stack.push(p - 1);
@@ -113,27 +191,143 @@ function keyBackground(png) {
     if (y > 0) stack.push(p - w);
     if (y < h - 1) stack.push(p + w);
   }
-  // Pixels next to the filled area also get the soft edge (anti-aliased border of the object).
-  const edge = new Uint8Array(w * h);
-  for (let p = 0; p < w * h; p++) {
-    if (visited[p]) continue;
-    const x = p % w;
-    const y = (p - x) / w;
-    if ((x > 0 && visited[p - 1]) || (x < w - 1 && visited[p + 1]) ||
-        (y > 0 && visited[p - w]) || (y < h - 1 && visited[p + w])) {
-      edge[p] = 1;
+
+  // For the tea glass, also remove enclosed pure-white background seen through the empty upper
+  // glass rim (above the liquid meniscus, y < 56) while keeping the glass rim & side walls.
+  if (kind === 'glass') {
+    for (let y = 16; y < 56; y++) {
+      for (let x = 40; x < w - 40; x++) {
+        const p = y * w + x;
+        if (bg[p]) continue;
+        const r = orig[p * 4], g = orig[p * 4 + 1], b = orig[p * 4 + 2];
+        const lo = Math.min(r, g, b);
+        const hi = Math.max(r, g, b);
+        if (lo >= 236 && (hi - lo) <= 12) {
+          bg[p] = 1;
+        }
+      }
     }
   }
+
+  // Remove isolated 1-2 px JPEG speckles floating in the background.
   for (let p = 0; p < w * h; p++) {
-    if (!visited[p] && !edge[p]) { data[p * 4 + 3] = 255; continue; }
-    const r = data[p * 4], g = data[p * 4 + 1], b = data[p * 4 + 2];
-    const a = clamp(Math.round(((255 - Math.min(r, g, b)) * 255) / SOFT_RANGE), 0, 255);
-    data[p * 4 + 3] = a;
-    if (a > 0 && a < 255) {
-      // un-premultiply against white: c = (c_obs - 255 * (1 - a)) / a
-      const af = a / 255;
-      for (let c = 0; c < 3; c++) {
-        data[p * 4 + c] = clamp(Math.round((data[p * 4 + c] - 255 * (1 - af)) / af), 0, 255);
+    if (bg[p]) continue;
+    const x = p % w, y = (p - x) / w;
+    let fgNbrs = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      const ny = y + dy;
+      if (ny < 0 || ny >= h) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx;
+        if (nx < 0 || nx >= w) continue;
+        if (!bg[ny * w + nx]) fgNbrs++;
+      }
+    }
+    if (fgNbrs <= 1) bg[p] = 1;
+  }
+
+  const dist = distanceFromMask(bg, w, h, 4);
+
+  // Step 2: Assign alpha and decontaminate white-matted edge pixels.
+  for (let p = 0; p < w * h; p++) {
+    if (bg[p]) {
+      data[p * 4] = 0;
+      data[p * 4 + 1] = 0;
+      data[p * 4 + 2] = 0;
+      data[p * 4 + 3] = 0;
+      continue;
+    }
+
+    const x = p % w, y = (p - x) / w;
+    const r = orig[p * 4], g = orig[p * 4 + 1], b = orig[p * 4 + 2];
+    const d = dist[p];
+
+    // Special handling for the clear glass rim (top 50 px of tea glass): on white it is drawn as
+    // dark grey ink over white; invert darkness into warm-white translucent glass glint on dark bg!
+    if (kind === 'glass' && y < 50) {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (sat <= 24) {
+        // Darkness on white becomes subtle luminous glass rim alpha on dark background.
+        const rimA = clamp(Math.round(((244 - lum) / 140) * 215), 0, 215);
+        data[p * 4] = 228;
+        data[p * 4 + 1] = 218;
+        data[p * 4 + 2] = 208;
+        data[p * 4 + 3] = rimA;
+        continue;
+      }
+    }
+
+    // For the teapot bottom edge (where residual grey shadow touches the copper base), drop
+    // low-saturation outer rim pixels cleanly.
+    const hi = Math.max(r, g, b);
+    const lo = Math.min(r, g, b);
+    const sat = hi - lo;
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+    if (kind === 'teapot' && d <= 2 && sat <= 24 && lum >= 120) {
+      data[p * 4] = 0;
+      data[p * 4 + 1] = 0;
+      data[p * 4 + 2] = 0;
+      data[p * 4 + 3] = 0;
+      continue;
+    }
+
+    if (d <= 2) {
+      // Exact white-matte alpha recovery against nearest interior foreground colour:
+      // C_obs = a * C_fg + (1 - a) * 255  =>  a = dist(C_obs, 255) / dist(C_fg, 255)
+      const fg = sampleCoreColor(orig, dist, w, h, x, y, 3, 4) || sampleCoreColor(orig, dist, w, h, x, y, 2, 4);
+      if (fg) {
+        const fgLum = 0.299 * fg[0] + 0.587 * fg[1] + 0.114 * fg[2];
+        // Only treat pixel as white-contaminated when observed pixel is lighter than interior fg
+        // or sits on the immediate 1-px silhouette edge.
+        if (lum > fgLum + 6 || d === 1) {
+          const dObs = Math.hypot(255 - r, 255 - g, 255 - b);
+          const dFg = Math.hypot(255 - fg[0], 255 - fg[1], 255 - fg[2]);
+          let af = dFg > 12 ? clamp(dObs / dFg, 0, 1) : 1;
+          // Gently soften the outermost 1-px rim so edges melt smoothly into dark halos.
+          if (d === 1) af = clamp(af * 0.85, 0, 1);
+          data[p * 4] = clamp(Math.round(fg[0]), 0, 255);
+          data[p * 4 + 1] = clamp(Math.round(fg[1]), 0, 255);
+          data[p * 4 + 2] = clamp(Math.round(fg[2]), 0, 255);
+          data[p * 4 + 3] = clamp(Math.round(af * 255), 0, 255);
+          continue;
+        }
+      }
+    }
+
+    // Soften bright white specular reflection inside the clear glass base (y > 152) on dark bg
+    // while keeping the curved bottom edge continuous and clean.
+    if (kind === 'glass' && y > 152 && lo >= 190 && sat <= 24) {
+      const a = clamp(Math.round(((250 - lum) / 85) * 165 + 35), 25, 200);
+      data[p * 4] = 210;
+      data[p * 4 + 1] = 200;
+      data[p * 4 + 2] = 190;
+      data[p * 4 + 3] = a;
+      continue;
+    }
+
+    data[p * 4 + 3] = 255;
+  }
+
+  // Step 3: For tea glasses, also tame the harsh pure-white studio meniscus reflection (y 42..60)
+  // by making near-white meniscus pixels semi-translucent warm cream so it blends naturally on dark.
+  if (kind === 'glass') {
+    for (let y = 42; y <= 60; y++) {
+      for (let x = 50; x < w - 50; x++) {
+        const p = y * w + x;
+        if (data[p * 4 + 3] === 0) continue;
+        const r = data[p * 4], g = data[p * 4 + 1], b = data[p * 4 + 2];
+        const lo = Math.min(r, g, b);
+        const hi = Math.max(r, g, b);
+        if (lo >= 210 && (hi - lo) <= 32) {
+          // Soft translucent tea-surface sheen instead of bright white oval.
+          data[p * 4] = clamp(Math.round(r * 0.78), 0, 255);
+          data[p * 4 + 1] = clamp(Math.round(g * 0.68), 0, 255);
+          data[p * 4 + 2] = clamp(Math.round(b * 0.62), 0, 255);
+          data[p * 4 + 3] = 175;
+        }
       }
     }
   }
@@ -189,20 +383,20 @@ mkdirSync(OUT_DIR, { recursive: true });
 const rows = [];
 for (const img of IMAGES) {
   const src = PNG.sync.read(readFileSync(join(SRC_DIR, img.file)));
-  if (img.key) keyBackground(src);
+  keyForDarkBg(src, img.kind);
   const png = resample(src, TARGET);
   writeFileSync(join(OUT_DIR, `${img.symbol}.c`), toLvglC(img.symbol, img.file, png));
   if (PREVIEW_DIR) {
     mkdirSync(PREVIEW_DIR, { recursive: true });
     writePreview(png, img.preview, join(PREVIEW_DIR, `${img.symbol}.png`));
   }
-  rows.push(`| \`${img.symbol}\` | \`assets/images/${img.file}\` | ${png.width}×${png.height} | background keyed (flood fill + soft edge), box-downscaled from ${src.width}×${src.height} | ${img.use} |`);
+  rows.push(`| \`${img.symbol}\` | \`assets/images/${img.file}\` | ${png.width}×${png.height} | dark-bg chroma key + white-matte decontamination, box-downscaled from ${src.width}×${src.height} | ${img.use} |`);
   console.log(`gen_images: ${img.symbol}.c (${png.width}x${png.height})`);
 }
 
 writeFileSync(join(OUT_DIR, 'README.md'), `# Generated images
 
-**Do not edit the \`.c\` files.** Regenerate with (repo root):
+**Do not edit the \`.c\` files.** Original PNGs in \`assets/images/\` are preserved untouched. Regenerate with (repo root):
 
 \`\`\`sh
 npm ci --prefix tools
@@ -215,8 +409,6 @@ Format: \`LV_IMG_CF_TRUE_COLOR_ALPHA\`, 16-bit RGB565 (\`LV_COLOR_16_SWAP=0\`) +
 |---|---|---|---|---|
 ${rows.join('\n')}
 
-Background keying (tea images): flood fill from the border over pixels with \`min(r,g,b) >= ${NEAR_WHITE}\`; filled pixels and their
-direct neighbours get \`alpha = clamp((255 - min(r,g,b)) * 255 / ${SOFT_RANGE})\` and are un-premultiplied against white.
-White highlights inside the object are not connected to the border and stay opaque.
+Dark-background keying: chroma-aware border flood fill removes white background, JPEG blocks, and neutral drop shadows; white-matte colour decontamination recovers smooth alpha and interior foreground RGB along the silhouette; clear glass rims are converted to subtle translucent glass glints for dark halos.
 `);
 console.log('gen_images: README.md');

@@ -19,6 +19,13 @@ lv_style_t ui_style_btn_primary;
 lv_style_t ui_style_btn_outline;
 lv_style_t ui_style_btn_disabled;
 lv_style_t ui_style_icon_btn;
+lv_style_t ui_style_modal_backdrop;
+lv_style_t ui_style_modal_card;
+lv_style_t ui_style_btn_spinner;
+lv_style_t ui_style_btn_spinner_pressed;
+lv_style_t ui_style_switch_main;
+lv_style_t ui_style_switch_ind;
+lv_style_t ui_style_switch_knob;
 
 const ui_state_colors_t *ui_theme_state(brew_state_t s)
 {
@@ -51,13 +58,13 @@ void ui_theme_init(void)
     lv_style_set_shadow_width(&ui_style_plain, 0);
 
     lv_style_init(&ui_style_btn_primary);
-    lv_style_set_radius(&ui_style_btn_primary, LV_RADIUS_CIRCLE);
+    lv_style_set_radius(&ui_style_btn_primary, 14);
     lv_style_set_bg_opa(&ui_style_btn_primary, LV_OPA_COVER);
     lv_style_set_border_width(&ui_style_btn_primary, 0);
     lv_style_set_shadow_width(&ui_style_btn_primary, 0);
 
     lv_style_init(&ui_style_btn_outline);
-    lv_style_set_radius(&ui_style_btn_outline, LV_RADIUS_CIRCLE);
+    lv_style_set_radius(&ui_style_btn_outline, 14);
     lv_style_set_bg_opa(&ui_style_btn_outline, LV_OPA_TRANSP);
     lv_style_set_border_width(&ui_style_btn_outline, 2);
     lv_style_set_border_color(&ui_style_btn_outline, lv_color_hex(UI_COLOR_OUTLINE));
@@ -75,4 +82,54 @@ void ui_theme_init(void)
     lv_style_set_border_width(&ui_style_icon_btn, 0);
     lv_style_set_shadow_width(&ui_style_icon_btn, 0);
     lv_style_set_pad_all(&ui_style_icon_btn, 0);
+
+    lv_style_init(&ui_style_modal_backdrop);
+    lv_style_set_bg_color(&ui_style_modal_backdrop, lv_color_black());
+    lv_style_set_bg_opa(&ui_style_modal_backdrop, LV_OPA_50);
+    lv_style_set_border_width(&ui_style_modal_backdrop, 0);
+    lv_style_set_radius(&ui_style_modal_backdrop, 0);
+    lv_style_set_pad_all(&ui_style_modal_backdrop, 0);
+    lv_style_set_shadow_width(&ui_style_modal_backdrop, 0);
+
+    lv_style_init(&ui_style_modal_card);
+    lv_style_set_bg_color(&ui_style_modal_card, lv_color_hex(UI_COLOR_CARD));
+    lv_style_set_bg_opa(&ui_style_modal_card, LV_OPA_COVER);
+    lv_style_set_radius(&ui_style_modal_card, 14);
+    lv_style_set_border_width(&ui_style_modal_card, 1);
+    lv_style_set_border_color(&ui_style_modal_card, lv_color_hex(UI_COLOR_LINE));
+    lv_style_set_pad_hor(&ui_style_modal_card, 20);
+    lv_style_set_pad_ver(&ui_style_modal_card, 8);
+    lv_style_set_pad_row(&ui_style_modal_card, 2);
+    lv_style_set_shadow_width(&ui_style_modal_card, 0);
+
+    lv_style_init(&ui_style_btn_spinner);
+    lv_style_set_radius(&ui_style_btn_spinner, 10);
+    lv_style_set_bg_color(&ui_style_btn_spinner, lv_color_hex(UI_COLOR_ROW_HI));
+    lv_style_set_bg_opa(&ui_style_btn_spinner, LV_OPA_COVER);
+    lv_style_set_border_width(&ui_style_btn_spinner, 1);
+    lv_style_set_border_color(&ui_style_btn_spinner, lv_color_hex(UI_COLOR_OUTLINE));
+    lv_style_set_text_color(&ui_style_btn_spinner, lv_color_hex(UI_COLOR_TEXT_PRIMARY));
+    lv_style_set_pad_all(&ui_style_btn_spinner, 0);
+    lv_style_set_shadow_width(&ui_style_btn_spinner, 0);
+
+    lv_style_init(&ui_style_btn_spinner_pressed);
+    lv_style_set_bg_color(&ui_style_btn_spinner_pressed, lv_color_hex(UI_COLOR_OUTLINE));
+    lv_style_set_bg_opa(&ui_style_btn_spinner_pressed, LV_OPA_COVER);
+
+    lv_style_init(&ui_style_switch_main);
+    lv_style_set_radius(&ui_style_switch_main, LV_RADIUS_CIRCLE);
+    lv_style_set_bg_color(&ui_style_switch_main, lv_color_hex(UI_COLOR_OUTLINE));
+    lv_style_set_bg_opa(&ui_style_switch_main, LV_OPA_COVER);
+    lv_style_set_border_width(&ui_style_switch_main, 0);
+
+    lv_style_init(&ui_style_switch_ind);
+    lv_style_set_radius(&ui_style_switch_ind, LV_RADIUS_CIRCLE);
+    lv_style_set_bg_color(&ui_style_switch_ind, lv_color_hex(UI_COLOR_OK));
+    lv_style_set_bg_opa(&ui_style_switch_ind, LV_OPA_COVER);
+
+    lv_style_init(&ui_style_switch_knob);
+    lv_style_set_radius(&ui_style_switch_knob, LV_RADIUS_CIRCLE);
+    lv_style_set_bg_color(&ui_style_switch_knob, lv_color_hex(UI_COLOR_TEXT_PRIMARY));
+    lv_style_set_bg_opa(&ui_style_switch_knob, LV_OPA_COVER);
+    lv_style_set_pad_all(&ui_style_switch_knob, -3);
 }

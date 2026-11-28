@@ -1,11 +1,5 @@
 menu "Tea Timer UI"
 
-    config TEA_FAST_THRESHOLDS
-        bool "Fast thresholds for testing (1/2/3/4 min)"
-        default n
-        help
-            Use 60/120/180/240 s instead of the defaults 25/40/120/180 min (FR-012).
-
     config TEA_UI_FORCE_STATE
         int "Debug: force a brew state (0 = live)"
         range 0 6

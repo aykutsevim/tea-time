@@ -54,7 +54,7 @@ const char *const ui_str_next_under_minute[BREW_STATE_COUNT] = {
 const char *const UI_STR_NEXT_SPOILED = "—";
 const char *const UI_STR_IDLE_HINT = "Demleyince düğmeye dokun, gerisini ben takip ederim.";
 
-const char *const UI_STR_BTN_START = LV_SYMBOL_PLAY "  Demledim, başlat";
+const char *const UI_STR_BTN_START = LV_SYMBOL_PLAY " Demledim, başlat";
 const char *const UI_STR_BTN_RESET = "Sıfırla";
 const char *const UI_STR_ELAPSED_SUFFIX = "demlemeden beri";
 
@@ -70,3 +70,18 @@ const char *const UI_STR_OFFSET_FMT = "+%u dk";
 const char *const UI_STR_NO_TIME = "—";
 
 const char *const UI_STR_GLYPH_TEST = "ş ğ ı İ ç ö ü â Ş Ğ Ç Ö Ü — →";
+
+const char *const UI_STR_SETTINGS_TITLE = "Demleme Süreleri";
+const char *const ui_str_settings_row[UI_SETTINGS_ROWS] = {
+    "Taze", "Tam dem", "Fazla demli", "Zift",
+};
+const char *const UI_STR_SETTINGS_MIN_FMT = "%u dk";
+const char *const UI_STR_SETTINGS_MINUS = "-";
+const char *const UI_STR_SETTINGS_PLUS = "+";
+const char *const UI_STR_SETTINGS_SOUND = "Sesli uyarı";
+const char *const UI_STR_SETTINGS_BTN_DEFAULT = "Varsayılan";
+const char *const UI_STR_SETTINGS_BTN_CANCEL = "İptal";
+const char *const UI_STR_SETTINGS_BTN_SAVE = "Kaydet";
+const char *const UI_STR_SETTINGS_ERR_ORDER = "Her süre bir öncekinden büyük olmalı";
+const char *const UI_STR_SETTINGS_ERR_RANGE = "Süreler geçerli aralık dışında (1-1440 dk)";
+const char *const UI_STR_SETTINGS_ERR_WHOLE = "Süreler tam dakika olmalı";

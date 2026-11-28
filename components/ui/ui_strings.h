@@ -35,3 +35,18 @@ extern const char *const UI_STR_NO_TIME;
 
 /* Debug: CONFIG_TEA_UI_GLYPH_TEST */
 extern const char *const UI_STR_GLYPH_TEST;
+
+/* Settings overlay (slice 04, contracts/settings-api.md §3) */
+#define UI_SETTINGS_ROWS 4
+extern const char *const UI_STR_SETTINGS_TITLE;
+extern const char *const ui_str_settings_row[UI_SETTINGS_ROWS];
+extern const char *const UI_STR_SETTINGS_MIN_FMT; /* one "%u" for minutes */
+extern const char *const UI_STR_SETTINGS_MINUS;
+extern const char *const UI_STR_SETTINGS_PLUS;
+extern const char *const UI_STR_SETTINGS_SOUND;
+extern const char *const UI_STR_SETTINGS_BTN_DEFAULT;
+extern const char *const UI_STR_SETTINGS_BTN_CANCEL;
+extern const char *const UI_STR_SETTINGS_BTN_SAVE;
+extern const char *const UI_STR_SETTINGS_ERR_ORDER;
+extern const char *const UI_STR_SETTINGS_ERR_RANGE;
+extern const char *const UI_STR_SETTINGS_ERR_WHOLE;

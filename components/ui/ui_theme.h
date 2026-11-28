@@ -42,5 +42,12 @@ extern lv_style_t ui_style_btn_primary;  /* start pill; bg/text set per state */
 extern lv_style_t ui_style_btn_outline;  /* Sıfırla pill */
 extern lv_style_t ui_style_btn_disabled; /* LV_STATE_DISABLED look for both */
 extern lv_style_t ui_style_icon_btn;
+extern lv_style_t ui_style_modal_backdrop;
+extern lv_style_t ui_style_modal_card;
+extern lv_style_t ui_style_btn_spinner;
+extern lv_style_t ui_style_btn_spinner_pressed;
+extern lv_style_t ui_style_switch_main;
+extern lv_style_t ui_style_switch_ind;
+extern lv_style_t ui_style_switch_knob;
 
 void ui_theme_init(void);

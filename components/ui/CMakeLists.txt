@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
         "ui_main.c"
+        "ui_settings_overlay.c"
         "ui_strings.c"
         "ui_theme.c"
         "fonts/font_dmsans_12b.c"
@@ -19,7 +20,7 @@ idf_component_register(
         "images/img_tea_spoiled.c"
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "."
-    REQUIRES board brew_model brew_timer
-    PRIV_REQUIRES esp_timer)
+    REQUIRES board brew_model brew_timer settings
+    PRIV_REQUIRES esp_event esp_timer)
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror)
