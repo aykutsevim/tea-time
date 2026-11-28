@@ -14,13 +14,13 @@
 #include "brew_timer.h"
 #include "buzzer.h"
 #include "settings.h"
+#include "time_sync.h"
 #include "ui_assets.h"
 #include "ui_strings.h"
 #include "ui_theme.h"
 
 static const char *TAG = "ui_alerts";
 
-#define CLOCK_VALID_EPOCH 1700000000LL
 #define TOAST_HEIGHT      120
 #define TOAST_TIMEOUT_MS  60000u
 #define BUZZER_FREQ_HZ    2700u
@@ -127,8 +127,8 @@ static bool sound_allowed(void)
         return false;
     }
 
-    time_t now = time(NULL);
-    if ((int64_t)now > CLOCK_VALID_EPOCH) {
+    if (time_sync_is_valid()) {
+        time_t now = time(NULL);
         settings_quiet_hours_t q;
         settings_get_quiet_hours(&q);
         if (q.enabled) {

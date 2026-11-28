@@ -67,3 +67,10 @@ extern const char *const UI_STR_WIFI_FORGET_TITLE;
 extern const char *const UI_STR_WIFI_FORGET_BODY;
 extern const char *const UI_STR_WIFI_FORGET_CANCEL;
 extern const char *const UI_STR_WIFI_FORGET_CONFIRM;
+
+/* Turkish calendar & clock formatting (slice 07, contracts/time-resume-api.md §5) */
+extern const char *const ui_str_weekday[7];
+extern const char *const ui_str_month[12];
+extern const char *const UI_STR_DATE_FMT;      /* "%d %s %d": day, month, year */
+extern const char *const UI_STR_CLOCK_HM_FMT;  /* "%02d:%02d" */
+extern const char *const UI_STR_CLOCK_SEC_FMT; /* ":%02d" */

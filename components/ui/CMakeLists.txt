@@ -13,6 +13,7 @@ idf_component_register(
         "fonts/font_dmsans_17sb.c"
         "fonts/font_dmsans_31b.c"
         "fonts/font_dmmono_14.c"
+        "fonts/font_dmmono_16.c"
         "fonts/font_dmmono_40.c"
         "fonts/font_dmmono_46.c"
         "fonts/font_icons_20.c"

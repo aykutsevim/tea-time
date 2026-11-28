@@ -14,7 +14,9 @@
 extern "C" {
 #endif
 
-#define SETTINGS_CFG_VER 1u
+#define SETTINGS_CFG_VER     1u
+#define SETTINGS_TZ_MAX_LEN  65u       /* max 64 POSIX TZ chars + NUL */
+#define SETTINGS_TZ_DEFAULT  "<+03>-3" /* Europe/Istanbul (UTC+3, no DST, FR-17) */
 
 ESP_EVENT_DECLARE_BASE(SETTINGS_EVENT);
 
@@ -22,6 +24,7 @@ typedef enum {
     SETTINGS_EVENT_THRESHOLDS_CHANGED = 1,
     SETTINGS_EVENT_SOUND_CHANGED,
     SETTINGS_EVENT_QUIET_CHANGED,
+    SETTINGS_EVENT_TZ_CHANGED,
 } settings_event_id_t;
 
 typedef struct {
@@ -61,6 +64,23 @@ void settings_get_quiet_hours(settings_quiet_hours_t *out);
  * log the NVS write, update memory under mutex, and post SETTINGS_EVENT_QUIET_CHANGED outside mutex.
  * Returns ESP_ERR_INVALID_ARG if q == NULL, or if q->enabled and (from>=1440 || to>=1440 || from==to). */
 esp_err_t settings_set_quiet_hours(const settings_quiet_hours_t *q);
+
+/* Copy active POSIX TZ string into out[0..len-1] (always NUL-terminated when len > 0). Thread-safe. */
+void settings_get_tz(char *out, size_t len);
+
+/* Validate (non-empty, 1..64 bytes), persist cfg_ver + tz atomically, log write, update memory,
+ * and post SETTINGS_EVENT_TZ_CHANGED outside mutex. Returns ESP_ERR_INVALID_ARG on invalid input. */
+esp_err_t settings_set_tz(const char *tz);
+
+/* Return persisted brew start Unix epoch, or 0 if none. Thread-safe, 0 NVS writes. */
+int64_t settings_get_brew_start(void);
+
+/* Persist cfg_ver + brew_start (i64) atomically, log write, update memory. Rejects epoch <= 0. */
+esp_err_t settings_set_brew_start(int64_t epoch);
+
+/* Erase persisted brew_start key and commit if currently set (logged).
+ * No-op with ZERO NVS writes when no brew_start is stored. */
+esp_err_t settings_clear_brew_start(void);
 
 #ifdef __cplusplus
 }

@@ -100,3 +100,14 @@ const char *const UI_STR_WIFI_FORGET_TITLE = "Wi-Fi ağını unut?";
 const char *const UI_STR_WIFI_FORGET_BODY = "Kayıtlı ağ silinecek ve kurulum ağı açılacak.";
 const char *const UI_STR_WIFI_FORGET_CANCEL = "İptal";
 const char *const UI_STR_WIFI_FORGET_CONFIRM = "Unut";
+
+const char *const ui_str_weekday[7] = {
+    "Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi",
+};
+const char *const ui_str_month[12] = {
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+};
+const char *const UI_STR_DATE_FMT = "%d %s %d";
+const char *const UI_STR_CLOCK_HM_FMT = "%02d:%02d";
+const char *const UI_STR_CLOCK_SEC_FMT = ":%02d";

@@ -41,6 +41,7 @@ const FONTS = [
   ['font_dmsans_17sb', 17, [[SRC.sansSemiBold, TR], ['FA', FA_PLAY]]],
   ['font_dmsans_31b', 31, [[SRC.sansBold, TR]]],
   ['font_dmmono_14', 14, [[SRC.monoMedium, TR_MONO]]],
+  ['font_dmmono_16', 16, [[SRC.monoMedium, DIGITS]]],
   ['font_dmmono_40', 40, [[SRC.monoMedium, DIGITS]]],
   ['font_dmmono_46', 46, [[SRC.monoMedium, DIGITS]]],
   ['font_icons_20', 20, [['FA', FA_ICONS]]],
@@ -122,6 +123,7 @@ Sources and SHA-256: \`tools/fonts/SOURCES.md\` (DM Sans and DM Mono at pinned c
 | \`font_dmsans_17sb\` | DM Sans SemiBold + FontAwesome play | 17 | Turkish range + \`LV_SYMBOL_PLAY\` | date, buttons |
 | \`font_dmsans_31b\` | DM Sans Bold | 31 | Turkish range | title |
 | \`font_dmmono_14\` | DM Mono Medium | 14 | Turkish range without → (not in DM Mono) | list offsets and times |
+| \`font_dmmono_16\` | DM Mono Medium | 16 | space, \`-\`, \`0-9\`, \`:\` | header clock seconds |
 | \`font_dmmono_40\` | DM Mono Medium | 40 | space, \`-\`, \`0-9\`, \`:\` | header clock |
 | \`font_dmmono_46\` | DM Mono Medium | 46 | space, \`-\`, \`0-9\`, \`:\` | elapsed |
 | \`font_icons_20\` | FontAwesome 5 | 20 | settings, wifi, warning, volume, mute | header icons, SPOILED warning |

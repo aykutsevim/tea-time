@@ -196,3 +196,18 @@ bool brew_quiet_hours_active(bool enabled, uint16_t from_min, uint16_t to_min, u
     }
     return now_min >= from_min || now_min < to_min;
 }
+
+bool brew_resume_elapsed_s(int64_t saved_start_epoch, int64_t now_epoch, uint32_t *out_elapsed_s)
+{
+    if (saved_start_epoch <= 0 || now_epoch < saved_start_epoch) {
+        return false;
+    }
+    int64_t diff = now_epoch - saved_start_epoch;
+    if (diff > (int64_t)BREW_RESUME_MAX_AGE_S) {
+        return false;
+    }
+    if (out_elapsed_s != NULL) {
+        *out_elapsed_s = (uint32_t)diff;
+    }
+    return true;
+}

@@ -7,7 +7,7 @@ The Tea Timer main screen on LVGL 8.4 — **Design B · Gece Ocağı** (dark the
 | File | Role |
 |---|---|
 | `include/ui.h` | `ui_main_create()` — call once from `app_main` with `board_lvgl_lock()` held |
-| `ui_main.c` | screen build (left column: ring, halo, image, buttons; right column: header row with gear, mute toggle, and Wi-Fi icon, text block, stage list), 250 ms refresh, `SETTINGS_EVENT` / `NET_EVENT` dirty-flag drain, button handlers, debug options |
+| `ui_main.c` | screen build (left column: ring, halo, image, buttons; right column: header row with 1 Hz Turkish weekday/date, `HH:MM` + small `:SS` clock, gear, mute toggle, and Wi-Fi icon, text block, stage list with live `HH:MM` schedule), 250 ms refresh, `SETTINGS_EVENT` / `NET_EVENT` / `TIME_EVENT` dirty-flag drain, button handlers, debug options |
 | `ui_alerts.c/.h` | non-blocking stage alert patterns (FRESH repeating + `"Çay hazır!"` toast on `lv_layer_top()`, PERFECT, SPOILED), boot/resume/skipped-stage suppression, mute & quiet-hours gate, buzzer Test helper |
 | `ui_settings_overlay.c/.h` | modal `"Demleme Süreleri"` overlay on `lv_layer_top()` (520×360 Design B card, ±1/±5 min spinners, live `brew_model` validation, **Varsayılan**/**İptal**/**Kaydet**, **Sesli uyarı** switch + **Test** button) |
 | `ui_wifi.c/.h` | header Wi-Fi icon states (muted + `"AP"` badge, 1 Hz blinking, steady `ok`, `warn` icon), dismissible provisioning banner (+ optional `lv_qrcode`), 3 s tap/connected toast pill, and 3 s long-press forget confirmation dialog |

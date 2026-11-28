@@ -13,14 +13,14 @@ Persistent device configuration backed by ESP-IDF NVS (default `nvs` partition, 
 | `t_spoiled` | `u32` | `10800` s (180 min) | Active (slice 04) |
 | `snd_en` | `u8` | `1` (on) | Active (slice 04) |
 | `quiet_from` / `quiet_to` | `u16` | absent (off) | Active (slice 05; web UI in slice 08) |
-| `tz` | `str` (≤64) | `"<+03>-3"` | Reserved (slice 07/08) |
-| `brew_start` | `i64` | absent | Reserved (slice 07) |
+| `tz` | `str` (≤64) | `"<+03>-3"` | Active (slice 07; web UI in slice 08) |
+| `brew_start` | `i64` | absent | Active (slice 07; written on synced Start, cleared on Reset) |
 
 ## Threading & Events
 
 - All in-memory reads/writes are guarded by a statically allocated FreeRTOS mutex; getters copy values out.
 - `esp_event_post(SETTINGS_EVENT, ...)` is always called **outside** the mutex so listeners can call `settings_get_*()` safely.
-- Event IDs: `SETTINGS_EVENT_THRESHOLDS_CHANGED`, `SETTINGS_EVENT_SOUND_CHANGED`, `SETTINGS_EVENT_QUIET_CHANGED`.
+- Event IDs: `SETTINGS_EVENT_THRESHOLDS_CHANGED`, `SETTINGS_EVENT_SOUND_CHANGED`, `SETTINGS_EVENT_QUIET_CHANGED`, `SETTINGS_EVENT_TZ_CHANGED`.
 - Listeners in UI code MUST NOT call LVGL from the event callback — set an atomic dirty flag drained by the LVGL task timer (Constitution III).
 
 ## Flash-Wear Rule (NFR-3, AC-29)

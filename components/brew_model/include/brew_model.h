@@ -85,6 +85,15 @@ brew_state_t brew_alert_state(brew_state_t prev, brew_state_t now);
  * Returns false if !enabled, from_min == to_min, or any minute >= 1440. */
 bool brew_quiet_hours_active(bool enabled, uint16_t from_min, uint16_t to_min, uint16_t now_min);
 
+/* Maximum age (7 days = 604800 s) for resuming a persisted brew after power loss (FR-14). */
+#define BREW_RESUME_MAX_AGE_S (7u * 24u * 3600u)
+
+/* Validate and compute elapsed seconds for resuming a persisted brew from saved_start_epoch at now_epoch.
+ * Returns true iff saved_start_epoch > 0, now_epoch >= saved_start_epoch, and
+ * (now_epoch - saved_start_epoch) <= BREW_RESUME_MAX_AGE_S; writes elapsed seconds to *out_elapsed_s
+ * (when non-NULL). Returns false (leaving *out_elapsed_s untouched) for absent, future, or > 7 d timestamps. */
+bool brew_resume_elapsed_s(int64_t saved_start_epoch, int64_t now_epoch, uint32_t *out_elapsed_s);
+
 #ifdef __cplusplus
 }
 #endif

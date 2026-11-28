@@ -8,6 +8,7 @@
 #include <inttypes.h>
 #include <stdatomic.h>
 #include <stdio.h>
+#include <time.h>
 
 #include "esp_err.h"
 #include "esp_event.h"
@@ -18,6 +19,7 @@
 #include "brew_model.h"
 #include "brew_timer.h"
 #include "settings.h"
+#include "time_sync.h"
 #include "ui.h"
 #include "ui_alerts.h"
 #include "ui_assets.h"
@@ -54,12 +56,14 @@ static const char *TAG = "ui";
 #define COL_X         352
 #define COL_W         424
 #define COL_RIGHT     (COL_X + COL_W)
-#define HEADER_TOP    24
-#define HEADER_LINE_Y 86
-#define ICON_BOX      56
-#define ICON_Y        (HEADER_LINE_Y - ICON_BOX)
-#define CLOCK_W       128
-#define TEXT_TOP      100
+#define HEADER_TOP     24
+#define HEADER_LINE_Y  86
+#define ICON_W         48
+#define ICON_H         56
+#define ICON_EXT_CLICK 4
+#define ICON_Y         (HEADER_LINE_Y - ICON_H)
+#define CLOCK_BOX_W    150
+#define TEXT_TOP       100
 #define ROW_H         25
 #define ROW_GAP       2
 #define LIST_BOTTOM   456
@@ -77,6 +81,7 @@ static lv_obj_t *s_btn_reset;
 static lv_obj_t *s_weekday;
 static lv_obj_t *s_date;
 static lv_obj_t *s_clock;
+static lv_obj_t *s_clock_sec;
 static lv_obj_t *s_sound_icon_lbl;
 static int s_sound_shown = -1;
 
@@ -99,6 +104,7 @@ static atomic_bool s_thresholds_dirty;
 static atomic_bool s_sound_dirty;
 static atomic_bool s_net_dirty;
 static atomic_bool s_net_got_ip;
+static atomic_bool s_tz_dirty;
 
 static void on_settings_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
@@ -109,6 +115,18 @@ static void on_settings_event(void *arg, esp_event_base_t base, int32_t id, void
         atomic_store(&s_thresholds_dirty, true);
     } else if (id == SETTINGS_EVENT_SOUND_CHANGED) {
         atomic_store(&s_sound_dirty, true);
+    } else if (id == SETTINGS_EVENT_TZ_CHANGED) {
+        atomic_store(&s_tz_dirty, true);
+    }
+}
+
+static void on_time_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)data;
+    if (id == TIME_EVENT_TZ_CHANGED || id == TIME_EVENT_SYNCED) {
+        atomic_store(&s_tz_dirty, true);
     }
 }
 
@@ -166,7 +184,15 @@ static struct {
     int marker_deg;
     uint16_t fill[N_STAGES];
     stage_role_t role[N_STAGES];
+    int clock_synced;
+    int64_t clock_sec;
+    int64_t clock_min;
+    int date_yday;
+    int64_t stage_start_epoch;
+    uint32_t stage_tz_gen;
 } s_cache;
+
+static uint32_t s_tz_gen;
 
 static void cache_invalidate(void)
 {
@@ -175,6 +201,12 @@ static void cache_invalidate(void)
     s_cache.elapsed_shown = UINT32_MAX;
     s_cache.remaining_min = UINT32_MAX;
     s_cache.marker_deg = -1;
+    s_cache.clock_synced = -1;
+    s_cache.clock_sec = -1;
+    s_cache.clock_min = -1;
+    s_cache.date_yday = -1;
+    s_cache.stage_start_epoch = -1;
+    s_cache.stage_tz_gen = UINT32_MAX;
     for (int i = 0; i < N_STAGES; i++) {
         s_cache.fill[i] = UINT16_MAX;
         s_cache.role[i] = ROLE_UNSET;
@@ -205,7 +237,8 @@ static lv_obj_t *icon_button(lv_obj_t *parent, lv_coord_t x, const char *glyph, 
     lv_obj_t *btn = lv_btn_create(parent);
     lv_obj_remove_style_all(btn);
     lv_obj_add_style(btn, &ui_style_icon_btn, 0);
-    lv_obj_set_size(btn, ICON_BOX, ICON_BOX);
+    lv_obj_set_size(btn, ICON_W, ICON_H);
+    lv_obj_set_ext_click_area(btn, ICON_EXT_CLICK); /* 56x64 touch target >= 56x56 (D3) */
     lv_obj_set_pos(btn, x, ICON_Y);
     lv_obj_t *l = label(btn, &font_icons_20, color, glyph);
     lv_obj_center(l);
@@ -288,16 +321,24 @@ static void build_header(lv_obj_t *scr)
     s_date = label(scr, &font_dmsans_17sb, UI_COLOR_TEXT_PRIMARY, UI_STR_DATE_UNSYNCED);
     lv_obj_set_pos(s_date, COL_X, HEADER_TOP + 22);
 
-    s_clock = label(scr, &font_dmmono_40, UI_COLOR_TEXT_PRIMARY, UI_STR_CLOCK_UNSYNCED);
-    lv_obj_set_width(s_clock, CLOCK_W);
-    lv_obj_set_style_text_align(s_clock, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_pos(s_clock, COL_RIGHT - CLOCK_W, HEADER_LINE_Y - 12 - 44);
+    /* Right-aligned clock container: HH:MM (DM Mono 40) + small :SS (DM Mono 16, hidden unsynced). */
+    lv_obj_t *clock_box = plain_box(scr);
+    lv_obj_set_size(clock_box, CLOCK_BOX_W, 46);
+    lv_obj_set_pos(clock_box, COL_RIGHT - CLOCK_BOX_W, HEADER_LINE_Y - 12 - 44);
+    lv_obj_set_flex_flow(clock_box, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(clock_box, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
+    lv_obj_set_style_pad_column(clock_box, 2, 0);
+
+    s_clock = label(clock_box, &font_dmmono_40, UI_COLOR_TEXT_PRIMARY, UI_STR_CLOCK_UNSYNCED);
+    s_clock_sec = label(clock_box, &font_dmmono_16, UI_COLOR_MUTED, "");
+    lv_obj_set_style_pad_bottom(s_clock_sec, 6, 0);
+    lv_obj_add_flag(s_clock_sec, LV_OBJ_FLAG_HIDDEN);
 
     /* gear (slice 04 overlay) - sound (slice 05 mute) - Wi-Fi (slice 06), left of the clock (D3) */
-    const lv_coord_t wifi_x = COL_RIGHT - CLOCK_W - 10 - ICON_BOX;
-    lv_obj_t *gear = icon_button(scr, wifi_x - 2 * ICON_BOX, LV_SYMBOL_SETTINGS, UI_COLOR_TEXT_SECONDARY);
+    const lv_coord_t wifi_x = COL_RIGHT - CLOCK_BOX_W - 4 - ICON_W;
+    lv_obj_t *gear = icon_button(scr, wifi_x - 2 * ICON_W, LV_SYMBOL_SETTINGS, UI_COLOR_TEXT_SECONDARY);
     lv_obj_add_event_cb(gear, gear_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *sound = icon_button(scr, wifi_x - ICON_BOX, LV_SYMBOL_VOLUME_MAX, UI_COLOR_TEXT_SECONDARY);
+    lv_obj_t *sound = icon_button(scr, wifi_x - ICON_W, LV_SYMBOL_VOLUME_MAX, UI_COLOR_TEXT_SECONDARY);
     s_sound_icon_lbl = lv_obj_get_child(sound, 0);
     s_sound_shown = -1;
     apply_sound_icon(settings_get_sound());
@@ -513,6 +554,91 @@ static void read_inputs(bool *running, uint32_t *elapsed)
 #endif
 }
 
+/* ---- Clock & stage schedule refresh (FR-15, FR-17, FR-18, D8, D11) ---------------------------- */
+static void refresh_clock(bool tz_changed)
+{
+    bool valid = time_sync_is_valid();
+    if (!valid) {
+        if (s_cache.clock_synced != 0) {
+            lv_label_set_text(s_weekday, UI_STR_WEEKDAY_UNSYNCED);
+            lv_label_set_text(s_date, UI_STR_DATE_UNSYNCED);
+            lv_label_set_text(s_clock, UI_STR_CLOCK_UNSYNCED);
+            lv_obj_add_flag(s_clock_sec, LV_OBJ_FLAG_HIDDEN);
+            s_cache.clock_synced = 0;
+            s_cache.clock_sec = -1;
+            s_cache.clock_min = -1;
+            s_cache.date_yday = -1;
+        }
+        return;
+    }
+
+    time_t now = time(NULL);
+    int64_t now_s = (int64_t)now;
+    if (!tz_changed && s_cache.clock_synced == 1 && now_s == s_cache.clock_sec) {
+        return;
+    }
+
+    struct tm lt;
+    localtime_r(&now, &lt);
+
+    if (s_cache.clock_synced != 1) {
+        lv_obj_clear_flag(s_clock_sec, LV_OBJ_FLAG_HIDDEN);
+    }
+    lv_label_set_text_fmt(s_clock_sec, UI_STR_CLOCK_SEC_FMT, lt.tm_sec);
+    s_cache.clock_sec = now_s;
+
+    int64_t cur_min = now_s / 60LL;
+    if (tz_changed || s_cache.clock_synced != 1 || cur_min != s_cache.clock_min) {
+        lv_label_set_text_fmt(s_clock, UI_STR_CLOCK_HM_FMT, lt.tm_hour, lt.tm_min);
+        s_cache.clock_min = cur_min;
+    }
+
+    int yday_key = (lt.tm_year + 1900) * 400 + lt.tm_yday;
+    if (tz_changed || s_cache.clock_synced != 1 || yday_key != s_cache.date_yday) {
+        int wday = (lt.tm_wday >= 0 && lt.tm_wday < 7) ? lt.tm_wday : 0;
+        int mon = (lt.tm_mon >= 0 && lt.tm_mon < 12) ? lt.tm_mon : 0;
+        lv_label_set_text(s_weekday, ui_str_weekday[wday]);
+        lv_label_set_text_fmt(s_date, UI_STR_DATE_FMT, lt.tm_mday, ui_str_month[mon],
+                              lt.tm_year + 1900);
+        s_cache.date_yday = yday_key;
+    }
+
+    s_cache.clock_synced = 1;
+}
+
+static void refresh_stage_times(bool running, bool force)
+{
+    int64_t start_ep = 0;
+#if CONFIG_TEA_UI_FORCE_STATE == 0
+    if (running && time_sync_is_valid()) {
+        start_ep = brew_timer_start_epoch();
+    }
+#else
+    (void)running;
+#endif
+    if (!force && start_ep == s_cache.stage_start_epoch && s_tz_gen == s_cache.stage_tz_gen) {
+        return;
+    }
+
+    if (start_ep > 0) {
+        const uint32_t offs[N_STAGES] = {
+            0u, s_thr.t_fresh_s, s_thr.t_perfect_s, s_thr.t_over_s, s_thr.t_spoiled_s
+        };
+        for (int i = 0; i < N_STAGES; i++) {
+            time_t ts = (time_t)(start_ep + (int64_t)offs[i]);
+            struct tm lt;
+            localtime_r(&ts, &lt);
+            lv_label_set_text_fmt(s_row_time[i], UI_STR_CLOCK_HM_FMT, lt.tm_hour, lt.tm_min);
+        }
+    } else {
+        for (int i = 0; i < N_STAGES; i++) {
+            lv_label_set_text(s_row_time[i], UI_STR_NO_TIME);
+        }
+    }
+    s_cache.stage_start_epoch = start_ep;
+    s_cache.stage_tz_gen = s_tz_gen;
+}
+
 /* ---- Refresh ---------------------------------------------------------------------------------- */
 static void ui_refresh(bool force)
 {
@@ -526,6 +652,8 @@ static void ui_refresh(bool force)
 #if CONFIG_TEA_UI_FORCE_STATE == 0
     ui_alerts_on_state(state);
 #endif
+    refresh_clock(force);
+    refresh_stage_times(running, force);
 
     if ((int)state != s_cache.state) {
         apply_state(state);
@@ -621,6 +749,11 @@ static void refresh_timer_cb(lv_timer_t *t)
         settings_get_thresholds(&s_thr);
         ESP_LOGI(TAG, "reloaded thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s",
                  s_thr.t_fresh_s, s_thr.t_perfect_s, s_thr.t_over_s, s_thr.t_spoiled_s);
+    }
+    bool tz_dirty = atomic_exchange(&s_tz_dirty, false);
+    if (tz_dirty) {
+        s_tz_gen++;
+        refresh_clock(true);
     }
     bool net_dirty = atomic_exchange(&s_net_dirty, false);
     bool got_ip = atomic_exchange(&s_net_got_ip, false);
@@ -723,8 +856,10 @@ void ui_main_create(void)
     atomic_init(&s_sound_dirty, false);
     atomic_init(&s_net_dirty, false);
     atomic_init(&s_net_got_ip, false);
+    atomic_init(&s_tz_dirty, false);
     ESP_ERROR_CHECK(esp_event_handler_register(SETTINGS_EVENT, ESP_EVENT_ANY_ID, on_settings_event, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(NET_EVENT, ESP_EVENT_ANY_ID, on_net_event, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(TIME_EVENT, ESP_EVENT_ANY_ID, on_time_event, NULL));
 
     ui_theme_init();
 
@@ -748,7 +883,4 @@ void ui_main_create(void)
     lv_timer_create(refresh_timer_cb, 250, NULL);
 
     lv_obj_add_event_cb(scr, first_frame_cb, LV_EVENT_DRAW_POST_END, NULL);
-    (void)s_weekday;
-    (void)s_date;
-    (void)s_clock;
 }

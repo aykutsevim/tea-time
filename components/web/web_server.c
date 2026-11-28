@@ -8,8 +8,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "cJSON.h"
 #include "esp_app_desc.h"
@@ -19,6 +21,7 @@
 #include "brew_model.h"
 #include "brew_timer.h"
 #include "settings.h"
+#include "time_sync.h"
 #include "wifi_mgr.h"
 
 static const char *TAG = "web";
@@ -176,8 +179,26 @@ static esp_err_t handle_status_get(httpd_req_t *req)
     cJSON_AddStringToObject(root, "ap_ssid", st.ap_ssid);
     cJSON_AddStringToObject(root, "wifi_test", wifi_test_str(st.test_result));
     cJSON_AddStringToObject(root, "wifi_error", wifi_error_str(st.test_result));
-    cJSON_AddBoolToObject(root, "time_synced", false);
-    cJSON_AddNullToObject(root, "now");
+    bool time_synced = time_sync_is_valid();
+    cJSON_AddBoolToObject(root, "time_synced", time_synced);
+    if (time_synced) {
+        time_t now = time(NULL);
+        struct tm lt;
+        localtime_r(&now, &lt);
+        char iso[24];
+        char tz_raw[8];
+        strftime(iso, sizeof(iso), "%Y-%m-%dT%H:%M:%S", &lt);
+        strftime(tz_raw, sizeof(tz_raw), "%z", &lt);
+        char full[36];
+        if (strlen(tz_raw) == 5u) {
+            snprintf(full, sizeof(full), "%s%.3s:%.2s", iso, tz_raw, tz_raw + 3);
+        } else {
+            snprintf(full, sizeof(full), "%sZ", iso);
+        }
+        cJSON_AddStringToObject(root, "now", full);
+    } else {
+        cJSON_AddNullToObject(root, "now");
+    }
 
     cJSON *brew = cJSON_CreateObject();
     if (brew != NULL) {

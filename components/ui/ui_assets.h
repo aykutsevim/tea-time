@@ -10,6 +10,7 @@ LV_FONT_DECLARE(font_dmsans_15);
 LV_FONT_DECLARE(font_dmsans_17sb);
 LV_FONT_DECLARE(font_dmsans_31b);
 LV_FONT_DECLARE(font_dmmono_14);
+LV_FONT_DECLARE(font_dmmono_16);
 LV_FONT_DECLARE(font_dmmono_40);
 LV_FONT_DECLARE(font_dmmono_46);
 LV_FONT_DECLARE(font_icons_20);

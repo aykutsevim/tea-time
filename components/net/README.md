@@ -10,6 +10,8 @@ Wi-Fi provisioning state machine and captive-portal DNS responder (Core 0, no LV
 | `wifi_mgr.c` | STA/AP/APSTA state machine serialized on Core-0 `sys_evt`, MAC-derived WPA2 SoftAP (`TeaTimer-XXXX`), `1..60 s` exponential backoff, 120 s fallback AP, 20 s credential test, 30 s AP auto-off, RAM-default storage for zero spurious NVS writes |
 | `include/captive_dns.h` | Captive DNS responder start/stop API |
 | `captive_dns.c` | UDP/53 responder pinned to Core 0 answering A/ANY with `192.168.4.1` and empty `NOERROR` for AAAA/HTTPS queries |
+| `include/time_sync.h` | `TIME_EVENT` base (`TIME_EVENT_SYNCED`, `TIME_EVENT_TZ_CHANGED`), `time_sync_start()`, `time_sync_is_valid()`, `time_sync_set_tz()` |
+| `time_sync.c` | `esp_netif_sntp` (`pool.ntp.org` + `time.google.com`, started on `NET_EVENT_GOT_IP`, hourly resync) and POSIX TZ (`setenv`/`tzset`) management |
 
 ## Threading & NVS Discipline
 

@@ -15,8 +15,10 @@
 #include "nvs_flash.h"
 
 #include "board.h"
+#include "brew_timer.h"
 #include "buzzer.h"
 #include "settings.h"
+#include "time_sync.h"
 #include "ui.h"
 #include "web_server.h"
 #include "wifi_mgr.h"
@@ -63,6 +65,8 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(settings_load());
+    ESP_ERROR_CHECK(time_sync_start());
+    brew_timer_init();
 
     esp_err_t err = board_init();
     if (err != ESP_OK) {
