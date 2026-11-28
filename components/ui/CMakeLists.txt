@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
         "ui_main.c"
+        "ui_alerts.c"
         "ui_settings_overlay.c"
         "ui_strings.c"
         "ui_theme.c"

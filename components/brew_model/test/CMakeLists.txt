@@ -18,7 +18,8 @@ add_executable(test_brew_model
     test_countdown.c
     test_format.c
     test_validation.c
-    test_alert.c)
+    test_alert.c
+    test_quiet.c)
 target_link_libraries(test_brew_model PRIVATE brew_model)
 target_compile_options(test_brew_model PRIVATE -Wall -Wextra -Werror -pedantic)
 

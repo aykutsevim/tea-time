@@ -18,6 +18,7 @@
 
 #include "brew_model.h"
 #include "settings.h"
+#include "ui_alerts.h"
 #include "ui_assets.h"
 #include "ui_strings.h"
 #include "ui_theme.h"
@@ -36,6 +37,7 @@ static const char *TAG = "ui_settings";
 #define BTN_DEFAULT_W    132
 #define BTN_CANCEL_W     104
 #define BTN_SAVE_W       116
+#define BTN_TEST_W       80
 #define ACCEL_HOLD_US    2000000LL
 #define FRESH_MIN_MIN    1
 #define FRESH_MAX_MIN    600
@@ -154,6 +156,12 @@ static void sound_switch_cb(lv_event_t *e)
 {
     lv_obj_t *sw = lv_event_get_target(e);
     s_work_sound = lv_obj_has_state(sw, LV_STATE_CHECKED);
+}
+
+static void test_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_alerts_play_test();
 }
 
 static void default_cb(lv_event_t *e)
@@ -319,8 +327,9 @@ void ui_settings_overlay_open(void)
     lv_label_set_long_mode(s_err_label, LV_LABEL_LONG_CLIP);
     lv_label_set_text(s_err_label, "");
 
-    /* Sound preference row (48 px; Test button hidden until slice 05, FR-011) */
+    /* Sound preference row (48 px): "Sesli uyarı" + switch + Test button (FR-009, FR-31) */
     lv_obj_t *sound_row = make_row(card);
+    lv_obj_set_style_pad_column(sound_row, 18, 0);
     lv_obj_t *sound_lbl = lv_label_create(sound_row);
     lv_obj_set_style_text_font(sound_lbl, &font_dmsans_15, 0);
     lv_obj_set_style_text_color(sound_lbl, lv_color_hex(UI_COLOR_TEXT_PRIMARY), 0);
@@ -338,6 +347,8 @@ void ui_settings_overlay_open(void)
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
     lv_obj_add_event_cb(sw, sound_switch_cb, LV_EVENT_VALUE_CHANGED, NULL);
+
+    make_action_btn(sound_row, BTN_TEST_W, UI_STR_SETTINGS_BTN_TEST, &ui_style_btn_outline, test_cb);
 
     /* Action buttons row (48 px): [Varsayılan] <spacer> [İptal] [Kaydet] */
     lv_obj_t *action_row = make_row(card);

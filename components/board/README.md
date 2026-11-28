@@ -6,6 +6,7 @@ Board support for the **Waveshare ESP32-S3-Touch-LCD-4.3** (ST7262 800×480 RGB 
 
 - [`include/board.h`](include/board.h): `board_init()`, `board_lvgl_lock()` / `board_lvgl_unlock()`, `board_backlight_set()`, `BOARD_LCD_H_RES` / `BOARD_LCD_V_RES`
 - [`include/board_exio.h`](include/board_exio.h): CH422G outputs by name (`BOARD_EXIO_TP_RST`, `_DISP`, `_LCD_RST`, `_SD_CS`, `_USB_SEL`)
+- [`include/buzzer.h`](include/buzzer.h): non-blocking external buzzer driver (`buzzer_init()`, `buzzer_play()`, `buzzer_stop()`) on `CONFIG_TEA_BUZZER_GPIO` (default GPIO6, HY2.0 Sensor AD header, `docs/hardware/hardware.md §2a`); Kconfig `Board -> Buzzer` supports passive PWM (`~2.7 kHz`), active GPIO (`CONFIG_TEA_BUZZER_ACTIVE`), and active-low (`CONFIG_TEA_BUZZER_ACTIVE_LOW`) modules
 
 Contract and guarantees: [`specs/002-board-bringup/contracts/board-api.md`](../../specs/002-board-bringup/contracts/board-api.md). Every `lv_*` call from a task other than the LVGL task must hold `board_lvgl_lock()`.
 

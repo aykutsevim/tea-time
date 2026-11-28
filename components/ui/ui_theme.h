@@ -49,5 +49,7 @@ extern lv_style_t ui_style_btn_spinner_pressed;
 extern lv_style_t ui_style_switch_main;
 extern lv_style_t ui_style_switch_ind;
 extern lv_style_t ui_style_switch_knob;
+extern lv_style_t ui_style_toast_catcher;
+extern lv_style_t ui_style_toast_banner;
 
 void ui_theme_init(void);

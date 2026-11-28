@@ -80,6 +80,11 @@ const char *brew_state_name(brew_state_t s);
 /* Newly entered running state on a forward change (now > prev), else BREW_IDLE (= no alert). */
 brew_state_t brew_alert_state(brew_state_t prev, brew_state_t now);
 
+/* True if local time now_min (0..1439) falls inside quiet hours [from_min, to_min).
+ * Supports overnight wrap-around (from_min > to_min, e.g. 23:00..07:00).
+ * Returns false if !enabled, from_min == to_min, or any minute >= 1440. */
+bool brew_quiet_hours_active(bool enabled, uint16_t from_min, uint16_t to_min, uint16_t now_min);
+
 #ifdef __cplusplus
 }
 #endif

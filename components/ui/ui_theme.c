@@ -26,6 +26,8 @@ lv_style_t ui_style_btn_spinner_pressed;
 lv_style_t ui_style_switch_main;
 lv_style_t ui_style_switch_ind;
 lv_style_t ui_style_switch_knob;
+lv_style_t ui_style_toast_catcher;
+lv_style_t ui_style_toast_banner;
 
 const ui_state_colors_t *ui_theme_state(brew_state_t s)
 {
@@ -132,4 +134,19 @@ void ui_theme_init(void)
     lv_style_set_bg_color(&ui_style_switch_knob, lv_color_hex(UI_COLOR_TEXT_PRIMARY));
     lv_style_set_bg_opa(&ui_style_switch_knob, LV_OPA_COVER);
     lv_style_set_pad_all(&ui_style_switch_knob, -3);
+
+    lv_style_init(&ui_style_toast_catcher);
+    lv_style_set_bg_opa(&ui_style_toast_catcher, LV_OPA_TRANSP);
+    lv_style_set_border_width(&ui_style_toast_catcher, 0);
+    lv_style_set_radius(&ui_style_toast_catcher, 0);
+    lv_style_set_pad_all(&ui_style_toast_catcher, 0);
+    lv_style_set_shadow_width(&ui_style_toast_catcher, 0);
+
+    lv_style_init(&ui_style_toast_banner);
+    lv_style_set_bg_color(&ui_style_toast_banner, lv_color_hex(s_state_colors[BREW_FRESH].bar));
+    lv_style_set_bg_opa(&ui_style_toast_banner, LV_OPA_COVER);
+    lv_style_set_border_width(&ui_style_toast_banner, 0);
+    lv_style_set_radius(&ui_style_toast_banner, 0);
+    lv_style_set_pad_all(&ui_style_toast_banner, 0);
+    lv_style_set_shadow_width(&ui_style_toast_banner, 0);
 }

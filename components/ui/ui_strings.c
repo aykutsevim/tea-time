@@ -85,3 +85,6 @@ const char *const UI_STR_SETTINGS_BTN_SAVE = "Kaydet";
 const char *const UI_STR_SETTINGS_ERR_ORDER = "Her süre bir öncekinden büyük olmalı";
 const char *const UI_STR_SETTINGS_ERR_RANGE = "Süreler geçerli aralık dışında (1-1440 dk)";
 const char *const UI_STR_SETTINGS_ERR_WHOLE = "Süreler tam dakika olmalı";
+
+const char *const UI_STR_TOAST_READY = "Çay hazır!";
+const char *const UI_STR_SETTINGS_BTN_TEST = "Test";

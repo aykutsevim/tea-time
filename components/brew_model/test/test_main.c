@@ -7,6 +7,7 @@ void countdown_register(void);
 void format_register(void);
 void validation_register(void);
 void alert_register(void);
+void quiet_register(void);
 
 int main(void)
 {
@@ -15,5 +16,6 @@ int main(void)
     format_register();
     validation_register();
     alert_register();
+    quiet_register();
     return test_run_all() ? 1 : 0;
 }

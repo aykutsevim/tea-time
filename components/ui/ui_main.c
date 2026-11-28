@@ -19,6 +19,7 @@
 #include "brew_timer.h"
 #include "settings.h"
 #include "ui.h"
+#include "ui_alerts.h"
 #include "ui_assets.h"
 #include "ui_settings_overlay.h"
 #include "ui_strings.h"
@@ -74,6 +75,8 @@ static lv_obj_t *s_btn_reset;
 static lv_obj_t *s_weekday;
 static lv_obj_t *s_date;
 static lv_obj_t *s_clock;
+static lv_obj_t *s_sound_icon_lbl;
+static int s_sound_shown = -1;
 
 static lv_obj_t *s_chip_icon;
 static lv_obj_t *s_chip;
@@ -88,17 +91,33 @@ static lv_obj_t *s_row_name[N_STAGES];
 static lv_obj_t *s_row_offset[N_STAGES];
 static lv_obj_t *s_row_time[N_STAGES];
 
-/* ---- Thresholds (loaded from settings, refreshed on SETTINGS_EVENT via atomic flag) ----------- */
+/* ---- Settings state (refreshed on SETTINGS_EVENT via atomic dirty flags, constitution III) ---- */
 static brew_thresholds_t s_thr = BREW_THRESHOLDS_DEFAULT_INIT;
-static atomic_bool s_settings_dirty;
+static atomic_bool s_thresholds_dirty;
+static atomic_bool s_sound_dirty;
 
 static void on_settings_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
     (void)arg;
     (void)base;
-    (void)id;
     (void)data;
-    atomic_store(&s_settings_dirty, true);
+    if (id == SETTINGS_EVENT_THRESHOLDS_CHANGED) {
+        atomic_store(&s_thresholds_dirty, true);
+    } else if (id == SETTINGS_EVENT_SOUND_CHANGED) {
+        atomic_store(&s_sound_dirty, true);
+    }
+}
+
+static void apply_sound_icon(bool enabled)
+{
+    int v = enabled ? 1 : 0;
+    if (v == s_sound_shown || s_sound_icon_lbl == NULL) {
+        return;
+    }
+    lv_label_set_text(s_sound_icon_lbl, enabled ? LV_SYMBOL_VOLUME_MAX : LV_SYMBOL_MUTE);
+    lv_obj_set_style_text_color(s_sound_icon_lbl,
+                                lv_color_hex(enabled ? UI_COLOR_TEXT_SECONDARY : UI_COLOR_MUTED), 0);
+    s_sound_shown = v;
 }
 
 static void gear_cb(lv_event_t *e)
@@ -106,6 +125,18 @@ static void gear_cb(lv_event_t *e)
     (void)e;
 #if CONFIG_TEA_UI_FORCE_STATE == 0
     ui_settings_overlay_open();
+#endif
+}
+
+static void sound_cb(lv_event_t *e)
+{
+    (void)e;
+#if CONFIG_TEA_UI_FORCE_STATE == 0
+    bool next = !settings_get_sound();
+    if (settings_set_sound(next) == ESP_OK) {
+        apply_sound_icon(next);
+        ui_alerts_on_sound_changed(next);
+    }
 #endif
 }
 
@@ -247,11 +278,15 @@ static void build_header(lv_obj_t *scr)
     lv_obj_set_style_text_align(s_clock, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(s_clock, COL_RIGHT - CLOCK_W, HEADER_LINE_Y - 12 - 44);
 
-    /* gear (slice 04 overlay) - sound (slice 05) - Wi-Fi (slice 06), left of the clock (D3) */
+    /* gear (slice 04 overlay) - sound (slice 05 mute) - Wi-Fi (slice 06), left of the clock (D3) */
     const lv_coord_t wifi_x = COL_RIGHT - CLOCK_W - 10 - ICON_BOX;
     lv_obj_t *gear = icon_button(scr, wifi_x - 2 * ICON_BOX, LV_SYMBOL_SETTINGS, UI_COLOR_TEXT_SECONDARY);
     lv_obj_add_event_cb(gear, gear_cb, LV_EVENT_CLICKED, NULL);
-    icon_button(scr, wifi_x - ICON_BOX, LV_SYMBOL_VOLUME_MAX, UI_COLOR_TEXT_SECONDARY);
+    lv_obj_t *sound = icon_button(scr, wifi_x - ICON_BOX, LV_SYMBOL_VOLUME_MAX, UI_COLOR_TEXT_SECONDARY);
+    s_sound_icon_lbl = lv_obj_get_child(sound, 0);
+    s_sound_shown = -1;
+    apply_sound_icon(settings_get_sound());
+    lv_obj_add_event_cb(sound, sound_cb, LV_EVENT_CLICKED, NULL);
     icon_button(scr, wifi_x, LV_SYMBOL_WIFI, UI_COLOR_MUTED);
 
     lv_obj_t *line = plain_box(scr);
@@ -472,6 +507,9 @@ static void ui_refresh(bool force)
     uint32_t elapsed;
     read_inputs(&running, &elapsed);
     brew_state_t state = brew_state_for(running, elapsed, &s_thr);
+#if CONFIG_TEA_UI_FORCE_STATE == 0
+    ui_alerts_on_state(state);
+#endif
 
     if ((int)state != s_cache.state) {
         apply_state(state);
@@ -555,7 +593,12 @@ static int64_t s_perf_last_log;
 static void refresh_timer_cb(lv_timer_t *t)
 {
     (void)t;
-    bool dirty = atomic_exchange(&s_settings_dirty, false);
+    if (atomic_exchange(&s_sound_dirty, false)) {
+        bool snd = settings_get_sound();
+        apply_sound_icon(snd);
+        ui_alerts_on_sound_changed(snd);
+    }
+    bool dirty = atomic_exchange(&s_thresholds_dirty, false);
     if (dirty) {
         settings_get_thresholds(&s_thr);
         ESP_LOGI(TAG, "reloaded thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s",
@@ -601,6 +644,7 @@ static void reset_cb(lv_event_t *e)
 #if CONFIG_TEA_UI_FORCE_STATE == 0
     if (brew_timer_running()) {
         brew_timer_reset();
+        ui_alerts_stop();
         ui_refresh(true);
     }
 #endif
@@ -641,7 +685,8 @@ void ui_main_create(void)
     ESP_LOGI(TAG, "thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s",
              s_thr.t_fresh_s, s_thr.t_perfect_s, s_thr.t_over_s, s_thr.t_spoiled_s);
 
-    atomic_init(&s_settings_dirty, false);
+    atomic_init(&s_thresholds_dirty, false);
+    atomic_init(&s_sound_dirty, false);
     ESP_ERROR_CHECK(esp_event_handler_register(SETTINGS_EVENT, ESP_EVENT_ANY_ID, on_settings_event, NULL));
 
     ui_theme_init();

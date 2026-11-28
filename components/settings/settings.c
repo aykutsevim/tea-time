@@ -23,12 +23,16 @@ ESP_EVENT_DEFINE_BASE(SETTINGS_EVENT);
 #define KEY_T_OVER      "t_over"
 #define KEY_T_SPOILED   "t_spoiled"
 #define KEY_SND_EN      "snd_en"
+#define KEY_QUIET_FROM  "quiet_from"
+#define KEY_QUIET_TO    "quiet_to"
+#define MINUTES_PER_DAY 1440u
 
 static StaticSemaphore_t s_mutex_buf;
 static SemaphoreHandle_t s_mutex;
 
 static brew_thresholds_t s_thresholds = BREW_THRESHOLDS_DEFAULT_INIT;
 static bool s_sound_enabled = true;
+static settings_quiet_hours_t s_quiet = { .enabled = false, .from_min = 0u, .to_min = 0u };
 
 static void lock(void)
 {
@@ -52,6 +56,7 @@ esp_err_t settings_load(void)
 
     brew_thresholds_t thr = BREW_THRESHOLDS_DEFAULT;
     bool snd = true;
+    settings_quiet_hours_t quiet = { .enabled = false, .from_min = 0u, .to_min = 0u };
 
     nvs_handle_t h = 0;
     esp_err_t err = nvs_open(SETTINGS_NS, NVS_READONLY, &h);
@@ -96,6 +101,23 @@ esp_err_t settings_load(void)
                 ESP_LOGW(TAG, "nvs_get_u8(%s) failed (%s), using default (on)",
                          KEY_SND_EN, esp_err_to_name(es));
             }
+
+            uint16_t qfrom = 0u;
+            uint16_t qto = 0u;
+            esp_err_t eq1 = nvs_get_u16(h, KEY_QUIET_FROM, &qfrom);
+            esp_err_t eq2 = nvs_get_u16(h, KEY_QUIET_TO, &qto);
+            if (eq1 == ESP_OK && eq2 == ESP_OK) {
+                if (qfrom < MINUTES_PER_DAY && qto < MINUTES_PER_DAY && qfrom != qto) {
+                    quiet.enabled = true;
+                    quiet.from_min = qfrom;
+                    quiet.to_min = qto;
+                } else {
+                    ESP_LOGW(TAG, "invalid stored quiet hours (%u..%u), using default (off)",
+                             (unsigned)qfrom, (unsigned)qto);
+                }
+            } else if (!(eq1 == ESP_ERR_NVS_NOT_FOUND && eq2 == ESP_ERR_NVS_NOT_FOUND)) {
+                ESP_LOGW(TAG, "incomplete or unreadable quiet hours, using default (off)");
+            }
         }
         nvs_close(h);
     }
@@ -103,10 +125,12 @@ esp_err_t settings_load(void)
     lock();
     s_thresholds = thr;
     s_sound_enabled = snd;
+    s_quiet = quiet;
     unlock();
 
-    ESP_LOGI(TAG, "loaded thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s, sound %s",
-             thr.t_fresh_s, thr.t_perfect_s, thr.t_over_s, thr.t_spoiled_s, snd ? "on" : "off");
+    ESP_LOGI(TAG, "loaded thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s, sound %s, quiet %s",
+             thr.t_fresh_s, thr.t_perfect_s, thr.t_over_s, thr.t_spoiled_s,
+             snd ? "on" : "off", quiet.enabled ? "on" : "off");
     return ESP_OK;
 }
 
@@ -222,6 +246,91 @@ esp_err_t settings_set_sound(bool enabled)
                                     NULL, 0, portMAX_DELAY);
     if (perr != ESP_OK) {
         ESP_LOGW(TAG, "esp_event_post(SOUND_CHANGED) failed: %s", esp_err_to_name(perr));
+    }
+    return ESP_OK;
+}
+
+void settings_get_quiet_hours(settings_quiet_hours_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    lock();
+    *out = s_quiet;
+    unlock();
+}
+
+esp_err_t settings_set_quiet_hours(const settings_quiet_hours_t *q)
+{
+    if (q == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (q->enabled && (q->from_min >= MINUTES_PER_DAY || q->to_min >= MINUTES_PER_DAY ||
+                       q->from_min == q->to_min)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    lock();
+    nvs_handle_t h = 0;
+    esp_err_t err = nvs_open(SETTINGS_NS, NVS_READWRITE, &h);
+    if (err != ESP_OK) {
+        unlock();
+        ESP_LOGE(TAG, "nvs_open RW failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    err = nvs_set_u8(h, KEY_CFG_VER, (uint8_t)SETTINGS_CFG_VER);
+    if (err == ESP_OK) {
+        if (q->enabled) {
+            err = nvs_set_u16(h, KEY_QUIET_FROM, q->from_min);
+            if (err == ESP_OK) {
+                err = nvs_set_u16(h, KEY_QUIET_TO, q->to_min);
+            }
+        } else {
+            esp_err_t e1 = nvs_erase_key(h, KEY_QUIET_FROM);
+            if (e1 != ESP_OK && e1 != ESP_ERR_NVS_NOT_FOUND) {
+                err = e1;
+            }
+            if (err == ESP_OK) {
+                esp_err_t e2 = nvs_erase_key(h, KEY_QUIET_TO);
+                if (e2 != ESP_OK && e2 != ESP_ERR_NVS_NOT_FOUND) {
+                    err = e2;
+                }
+            }
+        }
+    }
+    if (err == ESP_OK) {
+        err = nvs_commit(h);
+    }
+    nvs_close(h);
+
+    if (err != ESP_OK) {
+        unlock();
+        ESP_LOGE(TAG, "NVS write quiet_hours failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    if (q->enabled) {
+        s_quiet = *q;
+    } else {
+        s_quiet.enabled = false;
+        s_quiet.from_min = 0u;
+        s_quiet.to_min = 0u;
+    }
+    unlock();
+
+    if (q->enabled) {
+        ESP_LOGI(TAG, "NVS write quiet_hours: %02u:%02u-%02u:%02u",
+                 (unsigned)(q->from_min / 60u), (unsigned)(q->from_min % 60u),
+                 (unsigned)(q->to_min / 60u), (unsigned)(q->to_min % 60u));
+    } else {
+        ESP_LOGI(TAG, "NVS write quiet_hours: off");
+    }
+
+    esp_err_t perr = esp_event_post(SETTINGS_EVENT, SETTINGS_EVENT_QUIET_CHANGED,
+                                    NULL, 0, portMAX_DELAY);
+    if (perr != ESP_OK) {
+        ESP_LOGW(TAG, "esp_event_post(QUIET_CHANGED) failed: %s", esp_err_to_name(perr));
     }
     return ESP_OK;
 }

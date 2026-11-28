@@ -15,6 +15,7 @@
 #include "nvs_flash.h"
 
 #include "board.h"
+#include "buzzer.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -66,6 +67,7 @@ void app_main(void)
         ESP_LOGE(TAG, "board_init: %s", esp_err_to_name(err));
     }
     ESP_LOGI(TAG, "board_init done at %" PRId64 " ms", esp_timer_get_time() / 1000);
+    ESP_ERROR_CHECK(buzzer_init());
 
     if (board_lvgl_lock(-1)) {
         ui_main_create();

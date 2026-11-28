@@ -22,6 +22,10 @@ bool brew_timer_running(void);
 /* Seconds since start; 0 when idle; clamped to UINT32_MAX. */
 uint32_t brew_timer_elapsed_s(void);
 
+/* Returns true once if the active brew was resumed after a reboot (clears the flag atomically).
+ * Always false until slice 07 wires brew resume. Used by ui_alerts to suppress alerts on resume (FR-32). */
+bool brew_timer_take_resumed(void);
+
 #ifdef __cplusplus
 }
 #endif

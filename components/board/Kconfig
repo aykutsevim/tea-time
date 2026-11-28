@@ -114,4 +114,27 @@ menu "Board"
             help
                 Height of LVGL buffer. The width of the buffer is the same as that of the LCD.
     endmenu
+
+    menu "Buzzer"
+        config TEA_BUZZER_GPIO
+            int "External buzzer GPIO (-1 to disable)"
+            range -1 48
+            default 6
+            help
+                GPIO connected to the external buzzer module on the HY2.0 3P Sensor AD header
+                (GPIO6 on Waveshare ESP32-S3-Touch-LCD-4.3). Set to -1 to disable pin output.
+
+        config TEA_BUZZER_ACTIVE
+            bool "Active buzzer (plain GPIO on/off, no PWM)"
+            default n
+            help
+                Enable for a 3.3 V active buzzer module (drives GPIO high/low instead of 2.7 kHz
+                LEDC PWM used for passive piezo modules).
+
+        config TEA_BUZZER_ACTIVE_LOW
+            bool "Active-low buzzer module"
+            default n
+            help
+                Enable if the external 3-pin buzzer module sounds when the control pin is driven low.
+    endmenu
 endmenu

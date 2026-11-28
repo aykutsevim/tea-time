@@ -50,3 +50,7 @@ extern const char *const UI_STR_SETTINGS_BTN_SAVE;
 extern const char *const UI_STR_SETTINGS_ERR_ORDER;
 extern const char *const UI_STR_SETTINGS_ERR_RANGE;
 extern const char *const UI_STR_SETTINGS_ERR_WHOLE;
+
+/* Sound alerts (slice 05, contracts/alerts-api.md §6) */
+extern const char *const UI_STR_TOAST_READY;
+extern const char *const UI_STR_SETTINGS_BTN_TEST;

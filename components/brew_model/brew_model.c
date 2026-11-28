@@ -8,6 +8,7 @@
 #include "brew_model.h"
 
 #define SECONDS_PER_MINUTE 60u
+#define MINUTES_PER_DAY    1440u
 #define FRESH_MIN_S        (1u * SECONDS_PER_MINUTE)    /* 1 min    (FR-4) */
 #define FRESH_MAX_S        (600u * SECONDS_PER_MINUTE)  /* 600 min  (FR-4) */
 #define SPOILED_MAX_S      (1440u * SECONDS_PER_MINUTE) /* 1440 min (FR-4) */
@@ -182,4 +183,16 @@ brew_state_t brew_alert_state(brew_state_t prev, brew_state_t now)
         return now;
     }
     return BREW_IDLE;
+}
+
+bool brew_quiet_hours_active(bool enabled, uint16_t from_min, uint16_t to_min, uint16_t now_min)
+{
+    if (!enabled || from_min >= MINUTES_PER_DAY || to_min >= MINUTES_PER_DAY ||
+        now_min >= MINUTES_PER_DAY || from_min == to_min) {
+        return false;
+    }
+    if (from_min < to_min) {
+        return now_min >= from_min && now_min < to_min;
+    }
+    return now_min >= from_min || now_min < to_min;
 }

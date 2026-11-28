@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "board_lcd.c" "board_exio.c" "lvgl_port.c"
+    SRCS "board_lcd.c" "board_exio.c" "lvgl_port.c" "buzzer.c"
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "."
     REQUIRES esp_lcd

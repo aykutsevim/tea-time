@@ -21,7 +21,14 @@ ESP_EVENT_DECLARE_BASE(SETTINGS_EVENT);
 typedef enum {
     SETTINGS_EVENT_THRESHOLDS_CHANGED = 1,
     SETTINGS_EVENT_SOUND_CHANGED,
+    SETTINGS_EVENT_QUIET_CHANGED,
 } settings_event_id_t;
+
+typedef struct {
+    bool enabled;
+    uint16_t from_min; /* 0..1439 (minutes after midnight) */
+    uint16_t to_min;   /* 0..1439 */
+} settings_quiet_hours_t;
 
 /* Initialize mutex and load persisted values from NVS (read-only).
  * Must be called once after nvs_flash_init() and esp_event_loop_create_default(), before UI/tasks.
@@ -46,6 +53,14 @@ bool settings_get_sound(void);
 /* Write cfg_ver + snd_en + nvs_commit(), log the write, update memory,
  * and post SETTINGS_EVENT_SOUND_CHANGED. */
 esp_err_t settings_set_sound(bool enabled);
+
+/* Copy active quiet-hours config into *out (default: enabled=false). Thread-safe. */
+void settings_get_quiet_hours(settings_quiet_hours_t *out);
+
+/* Persist quiet_from/quiet_to (when enabled) or erase them (when !enabled), commit atomically,
+ * log the NVS write, update memory under mutex, and post SETTINGS_EVENT_QUIET_CHANGED outside mutex.
+ * Returns ESP_ERR_INVALID_ARG if q == NULL, or if q->enabled and (from>=1440 || to>=1440 || from==to). */
+esp_err_t settings_set_quiet_hours(const settings_quiet_hours_t *q);
 
 #ifdef __cplusplus
 }

@@ -10,6 +10,7 @@
 static portMUX_TYPE s_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool s_running;
 static int64_t s_start_us;
+static bool s_resumed;
 
 void brew_timer_start(void)
 {
@@ -52,4 +53,13 @@ uint32_t brew_timer_elapsed_s(void)
         return 0;
     }
     return elapsed > (int64_t)UINT32_MAX ? UINT32_MAX : (uint32_t)elapsed;
+}
+
+bool brew_timer_take_resumed(void)
+{
+    portENTER_CRITICAL(&s_lock);
+    bool r = s_resumed;
+    s_resumed = false;
+    portEXIT_CRITICAL(&s_lock);
+    return r;
 }
