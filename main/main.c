@@ -18,6 +18,8 @@
 #include "buzzer.h"
 #include "settings.h"
 #include "ui.h"
+#include "web_server.h"
+#include "wifi_mgr.h"
 
 static const char *TAG = "main";
 
@@ -73,4 +75,7 @@ void app_main(void)
         ui_main_create();
         board_lvgl_unlock();
     }
+
+    ESP_ERROR_CHECK(wifi_mgr_start());
+    ESP_ERROR_CHECK(web_server_start());
 }

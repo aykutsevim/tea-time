@@ -28,6 +28,8 @@ lv_style_t ui_style_switch_ind;
 lv_style_t ui_style_switch_knob;
 lv_style_t ui_style_toast_catcher;
 lv_style_t ui_style_toast_banner;
+lv_style_t ui_style_wifi_toast;
+lv_style_t ui_style_btn_danger;
 
 const ui_state_colors_t *ui_theme_state(brew_state_t s)
 {
@@ -149,4 +151,22 @@ void ui_theme_init(void)
     lv_style_set_radius(&ui_style_toast_banner, 0);
     lv_style_set_pad_all(&ui_style_toast_banner, 0);
     lv_style_set_shadow_width(&ui_style_toast_banner, 0);
+
+    lv_style_init(&ui_style_wifi_toast);
+    lv_style_set_bg_color(&ui_style_wifi_toast, lv_color_hex(UI_COLOR_CARD));
+    lv_style_set_bg_opa(&ui_style_wifi_toast, LV_OPA_COVER);
+    lv_style_set_radius(&ui_style_wifi_toast, 12);
+    lv_style_set_border_width(&ui_style_wifi_toast, 1);
+    lv_style_set_border_color(&ui_style_wifi_toast, lv_color_hex(UI_COLOR_OUTLINE));
+    lv_style_set_pad_hor(&ui_style_wifi_toast, 16);
+    lv_style_set_pad_ver(&ui_style_wifi_toast, 10);
+    lv_style_set_shadow_width(&ui_style_wifi_toast, 0);
+
+    lv_style_init(&ui_style_btn_danger);
+    lv_style_set_radius(&ui_style_btn_danger, 14);
+    lv_style_set_bg_color(&ui_style_btn_danger, lv_color_hex(UI_COLOR_DANGER));
+    lv_style_set_bg_opa(&ui_style_btn_danger, LV_OPA_COVER);
+    lv_style_set_text_color(&ui_style_btn_danger, lv_color_hex(UI_COLOR_BG));
+    lv_style_set_border_width(&ui_style_btn_danger, 0);
+    lv_style_set_shadow_width(&ui_style_btn_danger, 0);
 }

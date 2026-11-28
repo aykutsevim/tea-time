@@ -54,3 +54,16 @@ extern const char *const UI_STR_SETTINGS_ERR_WHOLE;
 /* Sound alerts (slice 05, contracts/alerts-api.md §6) */
 extern const char *const UI_STR_TOAST_READY;
 extern const char *const UI_STR_SETTINGS_BTN_TEST;
+
+/* Wi-Fi provisioning & status (slice 06, contracts/net-web-api.md §6) */
+extern const char *const UI_STR_WIFI_AP_BADGE;
+extern const char *const UI_STR_WIFI_BANNER_TITLE;
+extern const char *const UI_STR_WIFI_BANNER_MSG_FMT;      /* one "%s" for AP SSID */
+extern const char *const UI_STR_WIFI_BANNER_PASS_FMT;     /* one "%s" for AP password */
+extern const char *const UI_STR_WIFI_BANNER_CLOSE;
+extern const char *const UI_STR_WIFI_TOAST_CONNECTED_FMT; /* "%s" SSID, "%s" IP */
+extern const char *const UI_STR_WIFI_TOAST_CONNECTING_FMT; /* "%s" SSID */
+extern const char *const UI_STR_WIFI_FORGET_TITLE;
+extern const char *const UI_STR_WIFI_FORGET_BODY;
+extern const char *const UI_STR_WIFI_FORGET_CANCEL;
+extern const char *const UI_STR_WIFI_FORGET_CONFIRM;

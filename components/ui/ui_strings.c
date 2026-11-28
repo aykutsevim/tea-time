@@ -88,3 +88,15 @@ const char *const UI_STR_SETTINGS_ERR_WHOLE = "Süreler tam dakika olmalı";
 
 const char *const UI_STR_TOAST_READY = "Çay hazır!";
 const char *const UI_STR_SETTINGS_BTN_TEST = "Test";
+
+const char *const UI_STR_WIFI_AP_BADGE = "AP";
+const char *const UI_STR_WIFI_BANNER_TITLE = "Wi-Fi Kurulumu";
+const char *const UI_STR_WIFI_BANNER_MSG_FMT = "Wi-Fi kurulumu: %s ağına bağlanın";
+const char *const UI_STR_WIFI_BANNER_PASS_FMT = "Şifre: %s";
+const char *const UI_STR_WIFI_BANNER_CLOSE = "Kapat";
+const char *const UI_STR_WIFI_TOAST_CONNECTED_FMT = "%s\nIP: %s";
+const char *const UI_STR_WIFI_TOAST_CONNECTING_FMT = "Bağlanıyor: %s";
+const char *const UI_STR_WIFI_FORGET_TITLE = "Wi-Fi ağını unut?";
+const char *const UI_STR_WIFI_FORGET_BODY = "Kayıtlı ağ silinecek ve kurulum ağı açılacak.";
+const char *const UI_STR_WIFI_FORGET_CANCEL = "İptal";
+const char *const UI_STR_WIFI_FORGET_CONFIRM = "Unut";

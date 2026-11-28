@@ -24,6 +24,8 @@
 #include "ui_settings_overlay.h"
 #include "ui_strings.h"
 #include "ui_theme.h"
+#include "ui_wifi.h"
+#include "wifi_mgr.h"
 
 static const char *TAG = "ui";
 
@@ -91,10 +93,12 @@ static lv_obj_t *s_row_name[N_STAGES];
 static lv_obj_t *s_row_offset[N_STAGES];
 static lv_obj_t *s_row_time[N_STAGES];
 
-/* ---- Settings state (refreshed on SETTINGS_EVENT via atomic dirty flags, constitution III) ---- */
+/* ---- Settings & Net state (refreshed via atomic dirty flags, constitution III) ---------------- */
 static brew_thresholds_t s_thr = BREW_THRESHOLDS_DEFAULT_INIT;
 static atomic_bool s_thresholds_dirty;
 static atomic_bool s_sound_dirty;
+static atomic_bool s_net_dirty;
+static atomic_bool s_net_got_ip;
 
 static void on_settings_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 {
@@ -106,6 +110,17 @@ static void on_settings_event(void *arg, esp_event_base_t base, int32_t id, void
     } else if (id == SETTINGS_EVENT_SOUND_CHANGED) {
         atomic_store(&s_sound_dirty, true);
     }
+}
+
+static void on_net_event(void *arg, esp_event_base_t base, int32_t id, void *data)
+{
+    (void)arg;
+    (void)base;
+    (void)data;
+    if (id == NET_EVENT_GOT_IP) {
+        atomic_store(&s_net_got_ip, true);
+    }
+    atomic_store(&s_net_dirty, true);
 }
 
 static void apply_sound_icon(bool enabled)
@@ -287,7 +302,8 @@ static void build_header(lv_obj_t *scr)
     s_sound_shown = -1;
     apply_sound_icon(settings_get_sound());
     lv_obj_add_event_cb(sound, sound_cb, LV_EVENT_CLICKED, NULL);
-    icon_button(scr, wifi_x, LV_SYMBOL_WIFI, UI_COLOR_MUTED);
+    lv_obj_t *wifi = icon_button(scr, wifi_x, LV_SYMBOL_WIFI, UI_COLOR_MUTED);
+    ui_wifi_init(wifi);
 
     lv_obj_t *line = plain_box(scr);
     lv_obj_set_size(line, COL_W, 1);
@@ -588,6 +604,8 @@ static int64_t s_perf_max;
 static int64_t s_perf_sum;
 static uint32_t s_perf_n;
 static int64_t s_perf_last_log;
+static int64_t s_perf_last_tick_us;
+static int64_t s_perf_max_stall_ms;
 #endif
 
 static void refresh_timer_cb(lv_timer_t *t)
@@ -604,8 +622,23 @@ static void refresh_timer_cb(lv_timer_t *t)
         ESP_LOGI(TAG, "reloaded thresholds %" PRIu32 "/%" PRIu32 "/%" PRIu32 "/%" PRIu32 " s",
                  s_thr.t_fresh_s, s_thr.t_perfect_s, s_thr.t_over_s, s_thr.t_spoiled_s);
     }
+    bool net_dirty = atomic_exchange(&s_net_dirty, false);
+    bool got_ip = atomic_exchange(&s_net_got_ip, false);
+    if (net_dirty || got_ip) {
+        wifi_mgr_status_t wst;
+        wifi_mgr_get_status(&wst);
+        ui_wifi_update(&wst, got_ip);
+    }
 #if CONFIG_TEA_UI_PERF_LOG
     int64_t t0 = esp_timer_get_time();
+    if (s_perf_last_tick_us > 0) {
+        int64_t gap_ms = (t0 - s_perf_last_tick_us) / 1000LL;
+        int64_t stall_ms = (gap_ms > 250LL) ? (gap_ms - 250LL) : 0LL;
+        if (stall_ms > s_perf_max_stall_ms) {
+            s_perf_max_stall_ms = stall_ms;
+        }
+    }
+    s_perf_last_tick_us = t0;
     ui_refresh(dirty);
     int64_t dt = esp_timer_get_time() - t0;
     s_perf_sum += dt;
@@ -614,11 +647,12 @@ static void refresh_timer_cb(lv_timer_t *t)
         s_perf_max = dt;
     }
     if (t0 - s_perf_last_log >= 60 * 1000000LL) {
-        ESP_LOGI(TAG, "refresh max %" PRId64 " us avg %" PRId64 " us (n=%" PRIu32 ")", s_perf_max,
-                 s_perf_n ? s_perf_sum / s_perf_n : 0, s_perf_n);
+        ESP_LOGI(TAG, "refresh max %" PRId64 " us avg %" PRId64 " us max_stall %" PRId64 " ms (n=%" PRIu32 ")",
+                 s_perf_max, s_perf_n ? s_perf_sum / s_perf_n : 0, s_perf_max_stall_ms, s_perf_n);
         s_perf_max = 0;
         s_perf_sum = 0;
         s_perf_n = 0;
+        s_perf_max_stall_ms = 0;
         s_perf_last_log = t0;
     }
 #else
@@ -687,7 +721,10 @@ void ui_main_create(void)
 
     atomic_init(&s_thresholds_dirty, false);
     atomic_init(&s_sound_dirty, false);
+    atomic_init(&s_net_dirty, false);
+    atomic_init(&s_net_got_ip, false);
     ESP_ERROR_CHECK(esp_event_handler_register(SETTINGS_EVENT, ESP_EVENT_ANY_ID, on_settings_event, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(NET_EVENT, ESP_EVENT_ANY_ID, on_net_event, NULL));
 
     ui_theme_init();
 

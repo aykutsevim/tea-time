@@ -51,5 +51,7 @@ extern lv_style_t ui_style_switch_ind;
 extern lv_style_t ui_style_switch_knob;
 extern lv_style_t ui_style_toast_catcher;
 extern lv_style_t ui_style_toast_banner;
+extern lv_style_t ui_style_wifi_toast;
+extern lv_style_t ui_style_btn_danger;
 
 void ui_theme_init(void);

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tea Timer — Wi-Fi Kurulumu</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#15110E;color:#F3ECE4;line-height:1.45;padding:16px}
+.wrap{max-width:440px;margin:0 auto}
+h1{font-size:22px;font-weight:700;margin-bottom:4px;color:#F6955A}
+.sub{font-size:14px;color:#A89C90;margin-bottom:16px}
+.card{background:#211B17;border:1px solid #2E2621;border-radius:14px;padding:16px;margin-bottom:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card h2{font-size:16px;font-weight:600;color:#F3ECE4}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-pri{background:#F07F3C;color:#15110E;width:100%}
+.btn-out{background:transparent;color:#F3ECE4;border:1px solid #4A3F37;min-height:36px;padding:6px 12px;font-size:13px}
+.btn-dng{background:#F0646B;color:#15110E;min-height:38px;padding:8px 14px;font-size:13px}
+.list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto}
+.net{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#2A221D;border:1px solid transparent;border-radius:10px;cursor:pointer;text-align:left;width:100%;color:#F3ECE4;font-size:14px}
+.net:hover,.net.sel{border-color:#F07F3C}
+.net-meta{font-size:12px;color:#A89C90;white-space:nowrap;margin-left:8px}
+label{display:block;font-size:13px;color:#C9BDB1;margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #4A3F37;background:#15110E;color:#F3ECE4;font-size:15px}
+input:focus{outline:none;border-color:#F07F3C}
+.pw-wrap{position:relative}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#A89C90;font-size:13px;padding:6px;cursor:pointer}
+.msg{padding:12px;border-radius:10px;font-size:14px;margin-top:12px;display:none}
+.msg.show{display:block}
+.msg.info{background:#2A2017;border:1px solid #E9A64A;color:#F2B866}
+.msg.ok{background:#1B2B21;border:1px solid #7FC79A;color:#7FC79A}
+.msg.err{background:#2B1617;border:1px solid #F0646B;color:#F0646B}
+.msg a{color:#F3ECE4;font-weight:600}
+.muted{color:#A89C90;font-size:13px}
+.kv{font-size:14px;color:#C9BDB1;margin-bottom:6px}
+.kv b{color:#F3ECE4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tea Timer</h1>
+  <p class="sub">Wi-Fi Kurulumu (2.4 GHz ağlar)</p>
+
+  <div class="card" id="connCard" style="display:none">
+    <div class="row">
+      <h2>Mevcut Bağlantı</h2>
+      <button type="button" class="btn btn-dng" id="forgetBtn">Ağı Unut</button>
+    </div>
+    <p class="kv">Ağ: <b id="curSsid">—</b></p>
+    <p class="kv">IP Adresi: <b id="curIp">—</b></p>
+    <p class="kv">Sinyal: <b id="curRssi">—</b></p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <h2>Yakındaki Ağlar</h2>
+      <button type="button" class="btn btn-out" id="scanBtn">Yenile</button>
+    </div>
+    <div class="list" id="netList"><p class="muted">Ağlar taranıyor…</p></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-bottom:8px">Ağ Bilgileri</h2>
+    <form id="wifiForm" autocomplete="off">
+      <label for="ssid">Ağ Adı (SSID)</label>
+      <input id="ssid" name="ssid" type="text" maxlength="32" required placeholder="Örn. Ofis-WiFi">
+
+      <label for="pw">Şifre</label>
+      <div class="pw-wrap">
+        <input id="pw" name="password" type="password" maxlength="63" placeholder="Açık ağ için boş bırakın">
+        <button type="button" class="pw-toggle" id="pwToggle">Göster</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <button type="submit" class="btn btn-pri" id="saveBtn">Kaydet</button>
+      </div>
+    </form>
+    <div id="statusBox" class="msg"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const netList=$('netList'), ssidIn=$('ssid'), pwIn=$('pw'), saveBtn=$('saveBtn');
+  const scanBtn=$('scanBtn'), statusBox=$('statusBox'), connCard=$('connCard');
+  let polling=null, pollStarted=0, sawTest=false;
+
+  function showMsg(kind, html){
+    statusBox.className='msg show '+kind;
+    statusBox.innerHTML=html;
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function sigLabel(rssi){
+    if(rssi>=-55)return 'Güçlü';
+    if(rssi>=-70)return 'Orta';
+    return 'Zayıf';
+  }
+
+  async function loadStatus(){
+    try{
+      const r=await fetch('/api/status',{cache:'no-store'});
+      if(!r.ok)return null;
+      const st=await r.json();
+      if(st.wifi==='connected'&&st.ip){
+        connCard.style.display='block';
+        $('curSsid').textContent=st.ssid||'—';
+        $('curIp').textContent=st.ip;
+        $('curRssi').textContent=(st.rssi||0)+' dBm';
+      }else{
+        connCard.style.display='none';
+      }
+      return st;
+    }catch(_){return null;}
+  }
+
+  async function loadScan(force){
+    scanBtn.disabled=true;
+    netList.innerHTML='<p class="muted">Ağlar taranıyor…</p>';
+    try{
+      const url=force?'/api/wifi/scan?refresh=1':'/api/wifi/scan';
+      const r=await fetch(url,{cache:'no-store'});
+      const arr=await r.json();
+      if(!Array.isArray(arr)||arr.length===0){
+        netList.innerHTML='<p class="muted">Yakında ağ bulunamadı. Ağ adını elle girebilirsiniz.</p>';
+        return;
+      }
+      netList.innerHTML='';
+      arr.forEach(n=>{
+        const b=document.createElement('button');
+        b.type='button';
+        b.className='net';
+        b.innerHTML='<span>'+esc(n.ssid)+'</span><span class="net-meta">'+
+          (n.auth?'Şifreli':'Açık')+' · '+sigLabel(n.rssi)+' ('+n.rssi+' dBm)</span>';
+        b.onclick=()=>{
+          document.querySelectorAll('.net').forEach(x=>x.classList.remove('sel'));
+          b.classList.add('sel');
+          ssidIn.value=n.ssid;
+          if(!n.auth){pwIn.value='';}
+          pwIn.focus();
+        };
+        netList.appendChild(b);
+      });
+    }catch(_){
+      netList.innerHTML='<p class="muted">Tarama alınamadı. Tekrar deneyin veya ağı elle girin.</p>';
+    }finally{
+      scanBtn.disabled=false;
+    }
+  }
+
+  function stopPoll(){
+    if(polling){clearInterval(polling);polling=null;}
+  }
+
+  async function pollOnce(){
+    const elapsed=Date.now()-pollStarted;
+    const st=await loadStatus();
+    if(!st){
+      if(elapsed>25000){
+        stopPoll();
+        saveBtn.disabled=false;
+        showMsg('info','Erişim noktası bağlantısı kesildi. Cihaz yeni ağa bağlanmış olabilir — lütfen cihaz ekranını kontrol edin.');
+      }
+      return;
+    }
+    if(st.wifi_test==='testing'||st.wifi==='testing'){
+      sawTest=true;
+      if(elapsed>25000){
+        stopPoll();
+        saveBtn.disabled=false;
+        showMsg('err','Bağlantı zaman aşımına uğradı. Lütfen tekrar deneyin.');
+      }
+      return;
+    }
+    if(st.wifi==='connected'&&st.ip){
+      stopPoll();
+      saveBtn.disabled=false;
+      const ip=esc(st.ip);
+      showMsg('ok','Bağlandı! Yeni IP adresiniz: <a href="http://'+ip+'/">http://'+ip+'/</a><br>Kurulum ağı yaklaşık 30 saniye içinde kapanacaktır.');
+      return;
+    }
+    if(st.wifi_test==='fail_auth'||st.wifi_test==='fail_no_ap'||st.wifi_test==='fail_timeout'){
+      stopPoll();
+      saveBtn.disabled=false;
+      showMsg('err',esc(st.wifi_error||'Bağlantı başarısız oldu. Şifreyi kontrol edip tekrar deneyin.'));
+      return;
+    }
+    if(sawTest&&elapsed>25000){
+      stopPoll();
+      saveBtn.disabled=false;
+      showMsg('err','Bağlantı doğrulanamadı. Lütfen tekrar deneyin.');
+    }
+  }
+
+  $('wifiForm').onsubmit=async e=>{
+    e.preventDefault();
+    const ssid=ssidIn.value.trim();
+    const pw=pwIn.value;
+    if(!ssid){showMsg('err','Lütfen ağ adını girin.');return;}
+    if(pw.length>0&&(pw.length<8||pw.length>63)){
+      showMsg('err','Şifre boş (açık ağ) veya 8–63 karakter olmalıdır.');
+      return;
+    }
+    stopPoll();
+    saveBtn.disabled=true;
+    sawTest=false;
+    showMsg('info','Ağa bağlanılıyor, lütfen bekleyin (en fazla 20 sn)…');
+    try{
+      const r=await fetch('/api/wifi',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ssid:ssid,password:pw})
+      });
+      const data=await r.json().catch(()=>({}));
+      if(r.status===202){
+        pollStarted=Date.now();
+        polling=setInterval(pollOnce,1000);
+        setTimeout(pollOnce,800);
+      }else{
+        saveBtn.disabled=false;
+        showMsg('err',esc(data.error||'İstek reddedildi ('+r.status+').'));
+      }
+    }catch(_){
+      saveBtn.disabled=false;
+      showMsg('err','Cihaza ulaşılamadı. TeaTimer ağına bağlı olduğunuzdan emin olun.');
+    }
+  };
+
+  $('pwToggle').onclick=()=>{
+    const isPw=pwIn.type==='password';
+    pwIn.type=isPw?'text':'password';
+    $('pwToggle').textContent=isPw?'Gizle':'Göster';
+  };
+
+  scanBtn.onclick=()=>loadScan(true);
+
+  $('forgetBtn').onclick=async()=>{
+    if(!confirm('Kayıtlı Wi-Fi ağı silinsin ve kurulum ağı açılsın mı?'))return;
+    try{
+      await fetch('/api/wifi/forget',{method:'POST'});
+      showMsg('info','Kayıtlı ağ silindi. Cihaz kurulum ağına (TeaTimer-XXXX) geçti.');
+      connCard.style.display='none';
+    }catch(_){
+      showMsg('err','İşlem gönderilemedi.');
+    }
+  };
+
+  loadStatus();
+  loadScan(false);
+})();
+</script>
+</body>
+</html>
